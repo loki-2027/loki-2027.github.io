@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="favSeal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0d2137"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#060f1a"/>
+  <circle cx="16" cy="16" r="12" fill="url(#favSeal)"/>
+  <path d="M12 8 V24 M12 8 L21 16 L12 24" fill="none" stroke="#ffb454" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
