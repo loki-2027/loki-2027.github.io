@@ -132,6 +132,7 @@ const STATIONS = [
   {n:'博览馆站', d:2400, stop:2395, seg:1}
 ];
 const END = 2450;
+const AIRPORT_D = 2100;   // 机场站里程（飞机/近景区以此为中心，模块级供 step 使用）
 const TUNNELS = [[0,520],[1250,2050]];
 const inTunnel = d => TUNNELS.some(([a,b])=>d>=a && d<b);
 const segName  = d => inTunnel(d)?'地下隧道':'高架 / 跨海段';
@@ -273,7 +274,6 @@ function buildWorld(){
 
   /* --- ✈️ 机场站附近天空的飞机（近进 / 起飞） --- */
   const planes=[];
-  const PZ=-2100;   // 机场站
   const defs=[
     {x:-62,y:26,z: 330,dx: 5.5,dy:-1.5,dz:-11,scale:1.5,land:true},   // 由东南进近
     {x: 74,y:19,z:-420,dx:-6.0,dy:-0.8,dz:-13,scale:1.2,land:true},   // 由西侧进近
@@ -462,7 +462,7 @@ function step(dt){
       if(y<8)y=8;
       if(phase>0.92){p.t=0;}
     }
-    p.g.position.set(x,y,PZ+z);
+    p.g.position.set(x,y,-AIRPORT_D+z);
     p.g.rotation.z=-c.dx*0.035;
     p.g.rotation.y=Math.atan2(-c.dx,-c.dz);
     p.bl.visible=Math.floor(p.t*2.2)%2===0;    // 红色防撞灯闪
@@ -481,8 +481,11 @@ function step(dt){
 function frame(){
   raf=requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
-  if(running&&!finished)step(dt);
-  renderer.render(scene,camera);
+  if(running&&!finished){
+    try{ step(dt); }
+    catch(err){ console.error('[AEL] 本帧跳过',err); running=false; }
+  }
+  renderer.render(scene,camera);   // 无论 step 是否出错，画面始终渲染
 }
 
 /* ---------- 输入 ---------- */
