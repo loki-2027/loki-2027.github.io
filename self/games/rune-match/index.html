@@ -39,6 +39,7 @@
   .modal .big{font-family:var(--mono);font-size:2.6rem;font-weight:700;color:var(--amber);margin:8px 0}
   .modal p{color:var(--txt-dim);font-size:.9rem;margin-bottom:20px}
 </style>
+<script src="../../../js/supabase.js"></script>
 </head>
 <body>
 <div class="bg-layer"></div><div class="bg-grid"></div><div class="bg-ruler"></div>
@@ -84,6 +85,7 @@ const boardEl=document.getElementById('board'),floatCombo=document.getElementByI
 let grid=[],sel=null,score=0,moves=30,lock=false,busy=false,hintPair=null;
 let best=+localStorage.getItem('loki_rune_best')||0;
 const $=id=>document.getElementById(id);
+window.LokiScores?.init('rune',v=>{best=Math.max(best,v);update();});
 const rnd=()=>Math.floor(Math.random()*RUNES.length);
 const cellEls=[];
 
@@ -203,7 +205,7 @@ async function reshuffle(){
   await sleep(320);cellEls.flat().forEach(e=>e.classList.remove('spawn'));lock=false;
 }
 function gameOver(){
-  if(score>best){best=score;localStorage.setItem('loki_rune_best',best);}
+  if(score>best){best=score;window.LokiScores?.save('rune',best);}
   update();$('finalScore').textContent=score;
   $('finalNote').textContent=score>=best?'新纪录！符文在低语你的名字。':'符文的意志，已尽数归于寂静。';
   $('overlay').classList.add('show');

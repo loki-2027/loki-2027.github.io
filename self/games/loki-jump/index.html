@@ -13,6 +13,7 @@
   .hud b{color:var(--cyan);font-size:1.4rem;text-shadow:0 0 12px rgba(0,240,255,.5)}
   .tip{color:var(--txt-dim);font-size:.85rem;margin-top:10px}
 </style>
+<script src="../../../js/supabase.js"></script>
 </head>
 <body>
 <div class="bg-layer"></div><div class="bg-grid"></div>
@@ -30,6 +31,7 @@
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const W=460,H=560;let best=+localStorage.getItem('loki_jump_best')||0;
 document.getElementById('best').textContent=best;
+window.LokiScores?.init('jump',v=>{best=Math.max(best,v);document.getElementById('best').textContent=best;});
 let player,plats,score,camY,keys={},gameOver,started;
 
 function reset(){
@@ -76,7 +78,7 @@ function loop(){
   requestAnimationFrame(loop);
 }
 function jump(){if(!gameOver){if(player.onGround)player.vy=player.jump;}}
-function end(){gameOver=true;if(score>best){best=score;localStorage.setItem('loki_jump_best',best);document.getElementById('best').textContent=best;}}
+function end(){gameOver=true;if(score>best){best=score;document.getElementById('best').textContent=best;window.LokiScores?.save('jump',best);}}
 // 掉出屏幕判定（在 loop 里补）
 setInterval(()=>{if(!gameOver&&player.y-camY>H+40)end();},60);
 

@@ -10,8 +10,12 @@ create table if not exists public.profiles (
   avatar_url   text,
   jump_best    integer default 0,
   rune_best    integer default 0,
+  arena_best   integer default 0,
   created_at   timestamptz default now()
 );
+
+-- 幂等补列：已跑过旧版脚本的项目再跑一次也不会报错
+alter table public.profiles add column if not exists arena_best integer default 0;
 
 -- 开启行级安全
 alter table public.profiles enable row level security;

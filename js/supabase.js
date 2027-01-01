@@ -36,6 +36,7 @@
       const { data:{ session } } = await LokiAuth.client.auth.getSession();
       setUser(session?.user||null);
       LokiAuth.client.auth.onAuthStateChange((_e,sess)=>setUser(sess?.user||null));
+      document.dispatchEvent(new CustomEvent('loki:ready'));
     }catch(err){
       console.warn('[Loki] Supabase 初始化失败',err);
       LokiAuth.enabled = false;
@@ -102,6 +103,60 @@
     if(LokiAuth.client){ await LokiAuth.client.auth.signOut(); }
     location.href='/index.html';
   }
+
+  /* ============================================================
+     最高分云同步
+     未登录：纯 localStorage，体验不变
+     登录后：本地与云端取 max 合并，新纪录回写 profiles 表
+     profiles 列由 supabase-profiles.sql 建立，secret 不进前端
+     ============================================================ */
+  const SCORE_COLS = { jump:'jump_best', rune:'rune_best', arena:'arena_best' };
+  const SCORE_KEYS = { jump:'loki_jump_best', rune:'loki_rune_best', arena:'loki_arena_best' };
+  const localBest = g => +(localStorage.getItem(SCORE_KEYS[g])||0) || 0;
+
+  const LokiScores = {
+    // 读取并合并，返回应当展示的最高分
+    async load(game){
+      const local = localBest(game);
+      if(!LokiAuth.ready || !LokiAuth.user) return local;
+      try{
+        const { data, error } = await LokiAuth.client
+          .from('profiles').select(SCORE_COLS[game])
+          .eq('id', LokiAuth.user.id).maybeSingle();
+        if(error || !data) return local;
+        const remote = +data[SCORE_COLS[game]] || 0;
+        const merged = Math.max(local, remote);
+        localStorage.setItem(SCORE_KEYS[game], merged);
+        if(merged > remote) await this.save(game, merged); // 本地旧成绩补上云
+        return merged;
+      }catch(e){ return local; }
+    },
+
+    // 结算时调用：先存本地，再尽力写云（失败不影响游戏）
+    async save(game, score){
+      localStorage.setItem(SCORE_KEYS[game], score);
+      if(!LokiAuth.ready || !LokiAuth.user) return;
+      try{
+        await LokiAuth.client.from('profiles').upsert({
+          id: LokiAuth.user.id,
+          username: LokiAuth.user.name,
+          [SCORE_COLS[game]]: score
+        }, { onConflict:'id' });
+        document.dispatchEvent(new CustomEvent('loki:score',{detail:{game, saved:true}}));
+      }catch(e){ /* 离线/RLS/表未建：静默降级为本地 */ }
+    },
+
+    // 页面接入：登录态就绪或变化时自动刷新，apply 收到合并后的最高分
+    init(game, apply){
+      let t;
+      const refresh = async()=>{ const v = await this.load(game); apply(v); };
+      const soon = ()=>{ clearTimeout(t); t = setTimeout(refresh, 150); };
+      document.addEventListener('loki:ready', soon);
+      document.addEventListener('loki:auth', soon);
+      if(LokiAuth.ready) soon();
+    }
+  };
+  window.LokiScores = LokiScores;
 
   LokiAuth.signInWithGitHub=signInWithGitHub;
   LokiAuth.signOut=signOut;

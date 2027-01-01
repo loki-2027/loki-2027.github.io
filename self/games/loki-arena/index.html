@@ -54,6 +54,7 @@
   .keys kbd{display:inline-block;padding:2px 8px;border:1px solid rgba(56,189,248,.4);border-radius:3px;color:#38bdf8;background:rgba(56,189,248,.08)}
   #hint{position:fixed;z-index:6;bottom:64px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.8rem;color:#7e93a8;letter-spacing:1px;text-align:center}
 </style>
+<script src="../../../js/supabase.js"></script>
 </head>
 <body>
 <div id="scene"></div>
@@ -99,6 +100,7 @@ const player={pos:new THREE.Vector3(0,1.7,6),hp:100,speed:6.5};
 const MAG=12;let mag=MAG,reserve=Infinity,reloading=false;
 let wave=1,score=0,killsThisWave=0,enemiesPerWave=4;
 let best=+localStorage.getItem('loki_arena_best')||0;
+window.LokiScores?.init('arena',v=>{best=Math.max(best,v);});
 
 const enemies=[];
 const blockers=[]; // {minX,maxX,minZ,maxZ}
@@ -348,7 +350,7 @@ function updateHUD(){
 function gameOver(){
   over=false;running=false;
   document.exitPointerLock?.();
-  if(score>best){best=score;localStorage.setItem('loki_arena_best',best);}
+  if(score>best){best=score;window.LokiScores?.save('arena',best);}
   const ov=document.getElementById('overlay');ov.style.display='grid';
   ov.querySelector('.box').innerHTML=`
     <div class="brand" style="justify-content:center"><img src="../../../assets/loki-nav.svg" alt="Loki" height="40"></div>
