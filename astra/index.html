@@ -18,14 +18,15 @@
   .statusbar .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.8s infinite}
   .statusbar .st.warn b{color:var(--amber)}
   /* 外链卡片 */
-  .link-card{min-height:216px;display:flex;flex-direction:column}
+  .link-card{min-height:238px;display:flex;flex-direction:column;cursor:default}
   .link-card .ico{font-size:2.1rem}
   .link-card h3{font-size:1.12rem}
   .link-card .author{font-family:var(--mono);font-size:.72rem;color:var(--amber);letter-spacing:.5px;margin:-4px 0 10px}
   .link-card p{flex:1}
-  .link-card .foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px}
-  .link-card .go{font-family:var(--mono);font-size:.74rem;color:var(--sky);letter-spacing:1px}
-  .link-card:hover .go{text-shadow:0 0 10px rgba(56,189,248,.7)}
+  .link-card .foot{display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px;flex-wrap:wrap}
+  .mini-links{display:flex;gap:8px;flex-wrap:wrap}
+  .mini-link{font-family:var(--mono);font-size:.72rem;letter-spacing:.5px;color:var(--sky);text-decoration:none;border:1px solid var(--line);padding:5px 10px;border-radius:var(--radius);transition:.2s;white-space:nowrap}
+  .mini-link:hover{border-color:var(--sky);background:var(--sky-dim);box-shadow:0 0 12px rgba(56,189,248,.25)}
   .link-card .tag{font-family:var(--mono);font-size:.66rem;color:var(--txt-dim);border:1px solid var(--line);padding:3px 8px;border-radius:var(--radius)}
   /* 灵感雷达 / 版权面板 */
   .panel{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,var(--panel),var(--deep));padding:26px 28px;position:relative}
@@ -56,11 +57,11 @@
 
 <section class="wrap astra-hero">
   <div class="sec-head reveal" style="margin-bottom:0"><div class="kicker">// ASTRA INDEX</div><h2>🌌 Astra <em>精选</em></h2></div>
-  <p class="desc reveal">星海实验场，收录社区里用 Astra 做出来的、能点开就玩的作品。<br>本站只做导航索引，<b style="color:var(--sky)">只链不搬</b>，一律跳转原作者的公开部署地址。</p>
+  <p class="desc reveal">星海实验场，收录社区里用 Astra 做出来的开源作品。<br>本站只做导航索引，<b style="color:var(--sky)">只链不搬</b>，一律跳转原作者的 <b style="color:var(--sky)">GitHub 仓库 / Pages</b>。</p>
   <div class="statusbar reveal">
     <div class="st"><span class="dot"></span>STATUS · <b style="color:var(--green)">LINK ONLY</b></div>
     <div class="st">收录 · <b id="cnt">00</b> LINKS</div>
-    <div class="st">模式 · <b>新窗口打开</b></div>
+    <div class="st">来源 · <b>GITHUB</b></div>
     <div class="st warn">提示 · <b>外链可能失效</b></div>
   </div>
 </section>
@@ -71,13 +72,13 @@
     <div class="panel reveal">
       <h3>// 灵感雷达 · 待收录线索</h3>
       <ul class="radar-list" id="radar"></ul>
-      <p class="muted" style="font-size:.76rem;font-family:var(--mono);margin-top:16px;line-height:1.7">以上为社区公开整理中提及的作品，尚未取得稳定体验地址，暂不生成外链。</p>
+      <p class="muted" style="font-size:.76rem;font-family:var(--mono);margin-top:16px;line-height:1.7">以上为社区公开整理中提及的作品，暂无稳定可达的 GitHub 系地址，暂不生成外链。</p>
     </div>
     <div class="panel reveal">
       <h3>// 版权与收录说明</h3>
       <ul class="rules">
         <li>作品<b>版权归各自作者所有</b>，本站仅提供导航索引，不托管、不复制、不修改。</li>
-        <li>链接为作者<b>公开部署地址</b>，个别站点可能随时下线或变更。</li>
+        <li>链接为作者<b>公开仓库 / Pages 地址</b>，个别站点可能随时下线或变更。</li>
         <li>作品信息依据社区公开整理，<b>不作商业用途</b>。</li>
         <li>如作者<b>不希望被收录</b>，可在仓库提 Issue，即行删除。</li>
       </ul>
@@ -91,34 +92,64 @@
 
 <script src="../js/main.js"></script>
 <script>
-/* 加作品只改这两个数组 —— 只链不搬原则不变 */
+/* 加作品只改这两个数组 —— 只链不搬原则不变
+   repo = 原作者 GitHub 仓库；play = 可选的原作者 Pages 体验地址 */
 const WORKS=[
-  {ico:'🕹️',name:'Pocket Arcade',author:'OpenAI 官方',
-   desc:'一台画出来的掌机，里面装了 10 个 Astra 做的小游戏。官方用来展示模型不只会写代码，还会做设计。',
-   tag:'OFFICIAL',url:'https://pocket.openai.chatgpt.site/'},
-  {ico:'🌆',name:'Afterlight',author:'Thomas Ricouard · @Dimillian',
-   desc:'社区里 Astra 视觉编码上限的标杆，画面质感拉满的浏览器可玩作品。',
-   tag:'THREE.JS',url:'https://afterlight-piscine-des-ormes.openai.chatgpt.site'},
-  {ico:'🛰️',name:'Tycho 空间站',author:'vpesh',
-   desc:'Rocinante-Tycho-47 空间站场景，程序化视觉与交互的深空实验。',
-   tag:'EXPERIMENT',url:'https://rocinante-tycho-47.vpesh.chatgpt.site'}
+  {ico:'📚',name:'Awesome GPT-6 Astra',author:'MartinDelophy',
+   desc:'社区维护的 Astra 游戏精选清单，收录 190 款作品，附源码、演示与原始 Prompt。想找游戏从这里出发。',
+   tag:'INDEX',repo:'https://github.com/MartinDelophy/awesome-gpt-6-astra',
+   play:'https://martindelophy.github.io/awesome-gpt-6-astra/'},
+  {ico:'🧭',name:'Astra 中文精选',author:'fengyiqicoder / eric961',
+   desc:'473 个可直接体验的作品 + 233 个视频演示，10 种语言的中文版索引，链接均经实测整理。',
+   tag:'中文',repo:'https://github.com/fengyiqicoder/awesome-gpt-6.3-astra',
+   play:'https://eric961.github.io/awesome-gpt-6.3-astra/'},
+  {ico:'🏮',name:'入画 · 汴京',author:'Rising1234Sun',
+   desc:'把《清明上河图》做成实时三维网页：切换时辰、移动视角、点击景点、自动巡游，附中文提示词。',
+   tag:'THREE.JS',repo:'https://github.com/Rising1234Sun/qingmingshanghetu',
+   play:'https://rising1234sun.github.io/qingmingshanghetu/'},
+  {ico:'🪽',name:'Mosswing · 瓜体实验室',author:'Ayi1337',
+   desc:'两次 One Shot 测试：3D 单键飞行与半流体西瓜合成。保留原始 Prompt 与可直接打开的单文件 HTML。',
+   tag:'ONE-SHOT',repo:'https://github.com/Ayi1337/gpt6-astra-one-shot-games'},
+  {ico:'🌧️',name:'Three.js 微缩世界',author:'XinyuWang250428',
+   desc:'海风之屿、雨夜便利店、木漏时光三个独立 HTML 场景，可旋转缩放平移，无需 npm 直接开。',
+   tag:'单文件HTML',repo:'https://github.com/XinyuWang250428/gpt6-Astra_3.js'},
+  {ico:'🎮',name:'Astra 游戏库 426 款',author:'chloemflowers',
+   desc:'每日自动同步的游戏目录，含 168 款自包含单文件 HTML 离线存档与五大类提示词总库。',
+   tag:'AUTO-SYNC',repo:'https://github.com/chloemflowers/awesome-gpt-6.3-astra-game'},
+  {ico:'🔦',name:'NULLSPACE',author:'marius4lui',
+   desc:'氛围向生存恐怖 FPS，由 GPT-6 Astra 参与开发，仓库公开源码与构建说明。',
+   tag:'FPS',repo:'https://github.com/marius4lui/NULLSPACE',
+   play:'https://github.marius4lui.dev/NULLSPACE/'},
+  {ico:'🏝️',name:'Aurelia · Isle of Light',author:'ammosu',
+   desc:'程序化生成的 Three.js 海岛探索游戏，从空文件夹由 AI 编码搭建，可在浏览器直接漫游。',
+   tag:'PROC-GEN',repo:'https://github.com/ammosu/aurelia-isle-of-light',
+   play:'https://ammosu.github.io/aurelia-isle-of-light/'}
 ];
+/* 无稳定可达地址 / 地区受限，只列名字作者，不生成链接 */
 const RADAR=[
+  ['Pocket Arcade','OpenAI 官方 · 原站地区受限'],
+  ['Afterlight','@Dimillian · 原站地区受限'],
+  ['Tycho 空间站','vpesh · 原站地区受限'],
   ['能走进去的梵高小镇','Peter Gostev'],
   ['Newhaven 3D 城市','Matthew Berman'],
-  ['334 零件 Model X 爆炸图','Ashe'],
   ['Game Boy 作品集','Angel'],
   ['ABYSSAL 程序化海洋','Ethan Mollick'],
   ['Void Explorer 星海探索','社区作品']
 ];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.getElementById('works').innerHTML=WORKS.map(w=>`
-  <a class="card link-card reveal" href="${esc(w.url)}" target="_blank" rel="noopener noreferrer">
+  <div class="card link-card reveal">
     <span class="arrow">↗</span><span class="ico">${w.ico}</span>
     <h3>${esc(w.name)}</h3><div class="author">BY ${esc(w.author)}</div>
     <p>${esc(w.desc)}</p>
-    <div class="foot"><span class="go">↗ 原站体验</span><span class="tag">${esc(w.tag)}</span></div>
-  </a>`).join('');
+    <div class="foot">
+      <div class="mini-links">
+        <a class="mini-link" href="${esc(w.repo)}" target="_blank" rel="noopener noreferrer">↗ GitHub 仓库</a>
+        ${w.play?`<a class="mini-link" href="${esc(w.play)}" target="_blank" rel="noopener noreferrer">▶ 在线体验</a>`:''}
+      </div>
+      <span class="tag">${esc(w.tag)}</span>
+    </div>
+  </div>`).join('');
 document.getElementById('radar').innerHTML=RADAR.map(([n,a])=>`<li><b>${esc(n)}</b><span>${esc(a)}</span></li>`).join('');
 document.getElementById('cnt').textContent=String(WORKS.length).padStart(2,'0');
 // .reveal 由 main.js 的渐显观察器统一接管
