@@ -35,6 +35,24 @@
     font-size:.85rem;letter-spacing:3px;color:#f87171;opacity:0;transition:opacity .2s;pointer-events:none}
   #warn.on{opacity:1;animation:blink .7s infinite alternate}
   @keyframes blink{to{opacity:.35}}
+
+  /* 📢 广播条 */
+  #pa{position:fixed;z-index:6;top:calc(14% + 34px);left:50%;transform:translateX(-50%);
+    font-family:var(--mono);font-size:.8rem;letter-spacing:1px;color:#dceaf6;white-space:nowrap;
+    background:rgba(10,24,38,.82);border:1px solid rgba(56,189,248,.45);border-radius:3px;
+    padding:9px 18px;box-shadow:0 0 20px rgba(56,189,248,.25);opacity:0;pointer-events:none;
+    transition:opacity .35s;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  #pa.show{opacity:1}
+  #pa .pa-ico{color:#ffb454;margin-right:6px}
+  /* 🔥 火警处置条 */
+  #fireBar{position:fixed;z-index:9;top:26%;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:.9rem;
+    color:#ffd76a;background:rgba(60,10,0,.9);border:1px solid #f87171;border-radius:4px;
+    padding:12px 20px;box-shadow:0 0 30px rgba(248,113,113,.6);animation:blink .8s infinite alternate}
+  #fireBar[hidden]{display:none}
+  #fireBtn{font-family:var(--mono);font-weight:700;letter-spacing:1px;cursor:pointer;
+    color:#060f1a;background:#ffb454;border:none;border-radius:3px;padding:8px 16px}
+  #fireBtn:active{background:#ffd76a}
   .panel{position:fixed;z-index:6}
   .back{top:68px;left:50%;transform:translateX(-50%)}
   #nyTag{position:fixed;z-index:5;bottom:8px;left:50%;transform:translateX(-50%);font-family:var(--mono);
@@ -95,6 +113,8 @@
 <div class="hud hud-bl"><div class="lbl">TRACTION / BRAKE</div><div id="spd">0</div><div class="lbl">km/h · AEL</div></div>
 <div class="hud hud-br"><div class="lbl">SEGMENT</div><div class="val" id="seg">地下隧道</div><div class="lbl" style="margin-top:6px">SERVICE · <span id="svc">AEL 2027</span></div></div>
 <div id="warn">⚠ 超速 / SPEED LIMIT EXCEEDED</div>
+<div id="pa"><span class="pa-ico">📢</span><span id="paTxt">欢迎乘坐港铁机场快线</span></div>
+<div id="fireBar" hidden><span>🔥 车厢火警！</span><button type="button" id="fireBtn">J · 处置</button></div>
 <div id="stat" aria-live="polite"></div>
 <div id="nyTag">✦ 2027 特别班次 · ᛚ</div>
 <div class="panel back"><a href="../../index.html" class="btn btn-ghost" style="padding:8px 16px">← 自研区</a></div>
@@ -142,6 +162,11 @@ let running=false,finished=false;
 let d=0, v=0, throttle=0, brake=0;
 let score=0, best=+(localStorage.getItem('loki_express_best')||0)||0;
 let stationIdx=1, dwell=0, autoHold=false, holdReason='', lastDecel=0, warnT=0;
+let contextLost=false;
+/* 火警事件状态 */
+let fire=false, fireT=0, fireNext=25+Math.random()*30, fireTick=0;
+/* 广播去重：每个站/事件只播一次 */
+const paDone={};
 const handled = STATIONS.map(()=>false);
 handled[0]=true;   // 香港站为始发站，无需对标
 const CH = window.LokiCheats;
@@ -297,22 +322,76 @@ function buildWorld(){
   });
   scene.userData.planes=planes;
 
-  /* --- 金色 ᛚ 新年符文（窗外飘） --- */
-  const runes=[];
-  for(let i=0;i<70;i++){
+  /* --- 金色 ᛚ 新年符文（窗外飘）
+         ⚠️ 关键：70 个精灵共用「一张」贴图 + 一个材质。
+         旧版每个符文各建 canvas+CanvasTexture（70 份 GPU 纹理），
+         平板极易挤爆 WebGL 上下文 → render 静默失败 → 画面冻住但里程照跑。 --- */
+  const runeTex=(()=>{
     const cv=document.createElement('canvas');cv.width=64;cv.height=64;
     const g=cv.getContext('2d');g.fillStyle='#ffd76a';g.font='bold 48px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ᛚ',32,34);
-    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
-    const sp2=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,opacity:.55}));
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
+  })();
+  const runeMat=new THREE.SpriteMaterial({map:runeTex,transparent:true,opacity:.55,depthWrite:false});
+  const runes=[];
+  for(let i=0;i<70;i++){
+    const sp2=new THREE.Sprite(runeMat);
     sp2.position.set((i%2?1:-1)*(9+Math.random()*20),1+Math.random()*9,-Math.random()*END);
     sp2.scale.set(2.2,2.2,1);sp2.userData.sp=.4+Math.random()*1.1;scene.add(sp2);runes.push(sp2);
   }
   scene.userData.runes=runes;
 
+  /* --- 🚉 站台乘客剪影（共用几何/材质，停站时轻微晃动） --- */
+  const pax=[];
+  const paxBody=new THREE.BoxGeometry(.5,1.25,.32);
+  const paxHead=new THREE.BoxGeometry(.34,.34,.34);
+  const paxMatA=mat(0x0a1a2b), paxMatB=mat(0x14293f);
+  STATIONS.forEach((s,si)=>{
+    if(si===0)return;   // 始发站不放，避免开局堆量
+    const z=-s.stop;
+    for(let k=0;k<26;k++){
+      const side=k%2?1:-1;
+      const px=side*(4.05+Math.random()*0.5);
+      const pz2=z+(Math.random()*70-35);
+      const grp=new THREE.Group();
+      const body=new THREE.Mesh(paxBody,Math.random()>.5?paxMatA:paxMatB);
+      body.position.y=.95;grp.add(body);
+      const head=new THREE.Mesh(paxHead,paxMatB);head.position.y=1.75;grp.add(head);
+      grp.position.set(px,0,pz2);
+      grp.rotation.y=side>0?-Math.PI/2:Math.PI/2;
+      grp.userData={ph:Math.random()*6.28,sp:.8+Math.random()*.7,baseY:0};
+      scene.add(grp);pax.push(grp);
+    }
+  });
+  scene.userData.pax=pax;
+
+  /* --- 🔥 火警：烟雾精灵 + 闪烁红光（默认隐藏，事件触发） --- */
+  const smokeTex=(()=>{
+    const cv=document.createElement('canvas');cv.width=64;cv.height=64;
+    const g=cv.getContext('2d');const rg=g.createRadialGradient(32,32,4,32,32,32);
+    rg.addColorStop(0,'rgba(255,150,60,.9)');rg.addColorStop(1,'rgba(60,20,0,0)');
+    g.fillStyle=rg;g.fillRect(0,0,64,64);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
+  })();
+  const smokeMat=new THREE.SpriteMaterial({map:smokeTex,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending});
+  const smoke=[];
+  for(let i=0;i<10;i++){
+    const sp=new THREE.Sprite(smokeMat);
+    sp.position.set((Math.random()-.5)*3,1+Math.random()*2,0);
+    sp.scale.setScalar(1.5+Math.random()*1.5);
+    sp.userData={ox:(Math.random()-.5)*3,oz:(Math.random()-.5)*3,sp:.5+Math.random()*.8,ph:Math.random()*6.28};
+    sp.visible=false;scene.add(sp);smoke.push(sp);
+  }
+  const fireLight=new THREE.PointLight(0xff5a1e,0,14);fireLight.position.set(0,2,-2);scene.add(fireLight);
+  scene.userData.smoke=smoke;scene.userData.fireLight=fireLight;
+
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.setSize(innerWidth,innerHeight);
-  document.getElementById('scene').appendChild(renderer.domElement);
+  /* 上下文丢失/恢复：平板切后台或 GPU 吃紧时会触发；不处理就会「画面冻住、里程照跑」 */
+  const canvasEl=renderer.domElement;
+  canvasEl.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;console.warn('[AEL] WebGL 上下文丢失，暂停渲染');},false);
+  canvasEl.addEventListener('webglcontextrestored',()=>{contextLost=false;console.warn('[AEL] WebGL 上下文已恢复');},false);
+  document.getElementById('scene').appendChild(canvasEl);
   clock=new THREE.Clock();
   addEventListener('resize',()=>{
     camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
@@ -335,6 +414,13 @@ function horn(){
   }catch(e){}
 }
 function addScore(n){score=Math.max(0,score+n);document.getElementById('score').textContent=Math.round(score);}
+let paT;
+function announce(msg){
+  const e=document.getElementById('pa');if(!e)return;
+  document.getElementById('paTxt').textContent=msg;
+  e.classList.add('show');
+  clearTimeout(paT);paT=setTimeout(()=>e.classList.remove('show'),4200);
+}
 const noFoul=()=>!!CH?.on('nofoul');
 
 /* ---------- 驾驶物理与判定 ---------- */
@@ -471,21 +557,79 @@ function step(dt){
   /* 🚪 屏蔽门：进站停稳自动开启，发车前关闭 */
   const cur=STATIONS[stationIdx];
   const wantOpen=!!(cur && handled[stationIdx] && autoHold && holdReason==='dwell' && Math.abs(cur.stop-d)<=WIN);
-  PSD.forEach((m,i)=>{
+  PSD.forEach((m)=>{
     const left=m.userData.left;
     const target=wantOpen?(left?-1.85:1.85):0;   // 每扇滑开 1.85 ≈ 半幅门宽
     m.position.x+=(m.userData.baseX+target-m.position.x)*Math.min(1,dt*3.2);
   });
+
+  /* 🚉 乘客：停站时轻微晃动，行驶时站定 */
+  const pax=scene.userData.pax||[];
+  for(const p of pax){
+    p.userData.ph+=dt*p.userData.sp;
+    p.position.y=p.userData.baseY+(autoHold?Math.abs(Math.sin(p.userData.ph))*0.06:0);
+  }
+
+  /* 📢 广播：接近 / 到站 / 发车各播一次 */
+  if(cur && !handled[stationIdx]){
+    if(raw<170 && raw>-6 && !paDone['appr'+stationIdx]){paDone['appr'+stationIdx]=1;
+      announce('下一站：'+cur.n+'，请站在黄线后，先下后上');}
+  }
+  if(autoHold && holdReason==='dwell' && cur && !paDone['arr'+stationIdx]){paDone['arr'+stationIdx]=1;
+    announce('已到达 '+cur.n+'，屏蔽门开启，请注意站台间隙');}
+
+  /* 🔥 火警事件：行驶中低概率随机触发 */
+  if(!fire && running && !autoHold){
+    fireNext-=dt;
+    if(fireNext<=0 && !CH?.on('nofoul')){
+      fire=true;fireT=22;fireTick=0;
+      scene.userData.smoke.forEach(s=>{s.visible=true;});
+      document.getElementById('fireBar').hidden=false;
+      announce('⚠ 车厢火警！请立即按 [处置] 或 J 键处置');
+      stat('🔥 火警 · 车厢冒烟');
+    }
+  }
+  if(fire){
+    fireT-=dt;fireTick+=dt;
+    /* 烟雾上升 + 闪烁 */
+    scene.userData.smoke.forEach((s,i)=>{
+      const u=s.userData;u.ph+=dt*2;
+      s.position.set(u.ox+Math.sin(u.ph)*.6, 1+( (u.ph*u.sp)%3 ), -d-2+u.oz);
+      s.material.opacity=0.45+0.35*Math.sin(u.ph*3);
+    });
+    scene.userData.fireLight.intensity=6+Math.sin(fireTick*14)*5;   // 红光狂闪
+    scene.userData.fireLight.position.set(0,2,-d-2);
+    fireTick+=0;
+    /* 未处置持续扣分 */
+    if(!noFoul()){addScore(-10*dt);}
+    if(fireT<=0){   // 超时未处置：重罚并自动熄灭
+      endFire(true);
+    }
+  }
 }
+
+/* 🔥 处置火警 */
+function endFire(timeout){
+  fire=false;fireNext=25+Math.random()*35;
+  scene.userData.smoke.forEach(s=>{s.visible=false;});
+  scene.userData.fireLight.intensity=0;
+  document.getElementById('fireBar').hidden=true;
+  if(timeout){ if(!noFoul())addScore(-200); stat('🔥 火警失控 · -200'); announce('火警超时未处置，已扣 200 分'); }
+  else{ if(!noFoul())addScore(120); stat('✓ 火警已处置 · +120'); announce('火情已控制，感谢配合'); }
+}
+function handleFire(){ if(fire) endFire(false); }
 
 function frame(){
   raf=requestAnimationFrame(frame);
   const dt=Math.min(clock.getDelta(),.05);
   if(running&&!finished){
     try{ step(dt); }
-    catch(err){ console.error('[AEL] 本帧跳过',err); running=false; }
+    catch(err){ console.error('[AEL] 本帧跳过',err); }
   }
-  renderer.render(scene,camera);   // 无论 step 是否出错，画面始终渲染
+  /* 上下文丢失时跳过渲染，恢复后自动续上，避免静默冻屏 */
+  if(contextLost||!renderer)return;
+  try{ renderer.render(scene,camera); }
+  catch(err){ console.error('[AEL] 渲染异常',err); }
 }
 
 /* ---------- 输入 ---------- */
@@ -505,6 +649,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyS'||e.code==='ArrowDown'){keys.down=true;syncInput();e.preventDefault();}
   if(e.code==='Space'){keys.emergency=true;syncInput();e.preventDefault();}
   if(e.code==='KeyH')horn();
+  if(e.code==='KeyJ'){e.preventDefault();handleFire();}
 });
 addEventListener('keyup',e=>{
   if(e.code==='KeyW'||e.code==='ArrowUp')keys.up=false;
@@ -525,6 +670,8 @@ bindHold('tUp',()=>{keys.up=true;syncInput();},()=>{keys.up=false;syncInput();})
 bindHold('tDown',()=>{keys.down=true;syncInput();},()=>{keys.down=false;syncInput();});
 document.getElementById('tHorn').addEventListener('touchstart',e=>{e.preventDefault();horn();},{passive:false});
 document.getElementById('tHorn').addEventListener('mousedown',horn);
+document.getElementById('fireBtn').addEventListener('click',()=>handleFire());
+document.getElementById('fireBtn').addEventListener('touchstart',e=>{e.preventDefault();handleFire();},{passive:false});
 
 /* ===== 三层兜底，防按钮卡死 ===== */
 /* 1) 手指在页面任意处抬起 / 取消，都强制释放（覆盖滑出按钮的情况）*/
@@ -549,6 +696,12 @@ document.getElementById('start').onclick=()=>{
     d=0;v=0;score=0;throttle=0;brake=0;stationIdx=1;dwell=0;autoHold=false;holdReason='';warnT=0;
     PSD.forEach(m=>{m.position.x=m.userData.baseX;});
     handled.forEach((_,i)=>handled[i]=(i===0));
+    /* 复位火警 / 广播 */
+    fire=false;fireT=0;fireNext=25+Math.random()*35;
+    scene.userData.smoke?.forEach(s=>{s.visible=false;});
+    if(scene.userData.fireLight)scene.userData.fireLight.intensity=0;
+    document.getElementById('fireBar').hidden=true;
+    for(const k in paDone)delete paDone[k];
     keys.up=keys.down=keys.emergency=false;syncInput();
     finished=false;
     document.getElementById('finalBox').hidden=true;
