@@ -84,7 +84,7 @@
 
 <div class="hud hud-tl">
   <div class="lbl">NEXT STOP</div><div class="val amber" id="next">香港站</div>
-  <div class="lbl" style="margin-top:6px">DISTANCE</div><div class="val" id="dist">0 m</div>
+  <div class="lbl" style="margin-top:6px">TO STOP MARK</div><div class="val" id="dist">0 m</div>
   <div class="bar"><i id="prog"></i></div>
 </div>
 <div class="hud hud-tr">
@@ -106,10 +106,10 @@
 <div id="overlay"><div class="box">
   <div class="brand" style="justify-content:center"><img src="../../../assets/loki-nav.svg" alt="Loki" height="40"></div>
   <h2>港铁机场快线 · 模拟驾驶</h2>
-  <p>Three.js 司机视角。香港 → 九龙 → 青衣 → 机场 → 博览馆，<br>按限速平稳驾驶，<b>对标停站</b>拿高分。</p>
+  <p>Three.js 司机视角。香港 → 九龙 → 青衣 → 机场 → 博览馆，<br>按限速驾驶，在<b>黄色停车标</b>前稳稳对标停住。</p>
   <div class="keys">
     <kbd>W</kbd>/<kbd>↑</kbd> 牵引　<kbd>S</kbd>/<kbd>↓</kbd> 制动　<kbd>空格</kbd> 急刹<br>
-    <kbd>H</kbd> 鸣笛　·　触屏用下方大按钮
+    <kbd>H</kbd> 鸣笛　·　松手＝惰行，会随阻力缓缓掉速<br>进站前自己制动，<b>停在黄标光带处</b>才算对标
   </div>
   <div id="finalBox" hidden><div class="lbl" style="font-family:var(--mono);color:#7e93a8">本次得分</div><div id="final">0</div></div>
   <button class="btn btn-primary" id="start">▶ 发车</button>
@@ -122,12 +122,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
    AEL · 港铁机场快线模拟驾驶
    1 世界单位 = 5 m；世界沿 -z 铺开，车以里程 d 前进
    ============================================================ */
+/* stop = 停车标（司机对标位置）所在里程；窗口 ±WIN */
+const WIN = 5;   // 单位 ≈ 16.5 m，窗口内且够慢即判定停稳
 const STATIONS = [
-  {n:'香港站',   d:0,    seg:0},
-  {n:'九龙站',   d:480,  seg:0},
-  {n:'青衣站',   d:1100, seg:1},
-  {n:'机场站',   d:2100, seg:0},
-  {n:'博览馆站', d:2400, seg:1}
+  {n:'香港站',   d:0,    stop:0,    seg:0},
+  {n:'九龙站',   d:480,  stop:475,  seg:0},
+  {n:'青衣站',   d:1100, stop:1095, seg:1},
+  {n:'机场站',   d:2100, stop:2094, seg:0},
+  {n:'博览馆站', d:2400, stop:2395, seg:1}
 ];
 const END = 2450;
 const TUNNELS = [[0,520],[1250,2050]];
@@ -138,7 +140,7 @@ let renderer,scene,camera,clock,raf;
 let running=false,finished=false;
 let d=0, v=0, throttle=0, brake=0;
 let score=0, best=+(localStorage.getItem('loki_express_best')||0)||0;
-let stationIdx=1, dwell=0, autoHold=false, lastDecel=0, warnT=0;
+let stationIdx=1, dwell=0, autoHold=false, holdReason='', lastDecel=0, warnT=0, rollRes=0;
 const handled = STATIONS.map(()=>false);
 handled[0]=true;   // 香港站为始发站，无需对标
 const CH = window.LokiCheats;
@@ -248,6 +250,15 @@ function buildWorld(){
     const sign=makeSign(s.n);sign.position.set(-5.2,4.2,z-8);sign.rotation.y=Math.PI/2;scene.add(sign);
     const sign2=makeSign(s.n);sign2.position.set(5.2,4.2,z-8);sign2.rotation.y=-Math.PI/2;scene.add(sign2);
     box(13,.3,1.2,i===0?C.lampWarm:C.lamp,0,6.6,z); // 站顶横梁灯
+    /* 🚩 停车标：立在停车标位置，黄黑相间 + 金色光带 */
+    const pz=-s.stop;
+    box(.35,4.6,.35,C.sign,-4.6,2.3,pz);
+    box(.35,4.6,.35,C.sign, 4.6,2.3,pz);
+    box(9.2,.55,.3,C.sign,0,4.4,pz);
+    box(9.2,.14,.36,0x0a1826,0,4.05,pz);            // 黑色标识带
+    const mark=makeSign((i===0?'始发 ':'停车标 ')+s.n);
+    mark.position.set(0,5.9,pz);mark.scale.set(1.25,1.25,1);scene.add(mark);
+    box(9.6,.1,.9,C.lampWarm,0,.05,pz);             // 地面对标光带
   });
 
   /* --- 金色 ᛚ 新年符文（窗外飘） --- */
@@ -294,35 +305,50 @@ const noFoul=()=>!!CH?.on('nofoul');
 function limitAt(){
   const s=STATIONS[stationIdx];
   if(s && !handled[stationIdx]){
-    const gap=s.d-d;
-    if(gap<90 && gap>-12)return 45;
-    if(gap<190)return 70;
+    const gap=s.stop-d;
+    if(gap<70 && gap>-8)return 40;
+    if(gap<170)return 70;
   }
   return inTunnel(d)?110:130;
 }
 function stopCheck(dt){
   const s=STATIONS[stationIdx];
-  if(!s||handled[stationIdx])return;
-  const gap=s.d-d;
-  if(dwell>0){
-    dwell-=dt;
-    if(dwell<=0){autoHold=false;if(stationIdx<STATIONS.length-1)stationIdx++;stat('车门关闭 · 发车');}
+  if(!s)return;
+  const gap=s.stop-d;
+
+  /* 停稳后：停站 1.8s + 保持停车（模拟 ATP 保压，不会自己溜车） */
+  if(handled[stationIdx]){
+    if(autoHold){
+      v=0;
+      dwell-=dt;
+      if(dwell<=0 && holdReason==='dwell'){
+        autoHold=false;holdReason='';
+        if(stationIdx<STATIONS.length-1)stationIdx++;
+        stat('车门关闭 · 发车');
+      }
+    }
     return;
   }
-  if(CH?.on('autostop') && gap<28 && gap>-3){
-    v=Math.max(0,v-70*dt);
-    if(v<1.5){v=0;d=s.d;}
+
+  /* VIP 自动对标：进窗前就接管减速 */
+  if(CH?.on('autostop') && gap<32 && gap>-4){
+    v=Math.max(0,v-75*dt);
+    if(v<2 && Math.abs(gap)<=WIN){d=s.stop;v=0;}
   }
-  if(Math.abs(gap)<=8 && v<6){
-    v=0;handled[stationIdx]=true;dwell=1.7;autoHold=true;
-    const acc=Math.max(0,Math.round(300*(1-Math.abs(gap)/8)));
+
+  /* 停车判定：必须在停车标窗口内 且 速度够低 */
+  if(Math.abs(gap)<=WIN && v<4){
+    v=0;d=s.stop;
+    handled[stationIdx]=true;autoHold=true;dwell=1.8;holdReason='dwell';
+    const off=Math.abs(gap);
+    const acc=Math.max(0,Math.round(300*(1-off/WIN)));
     addScore(200+acc);
-    stat('✓ '+s.n+' 对标停稳 · 精度 +'+acc);
-  }else if(gap<-9){
-    handled[stationIdx]=true;
+    stat('✓ '+s.n+' 对标停稳 · 偏差 '+Math.round(off*3.3)+' m · 精度 +'+acc);
+  }else if(gap<-WIN){
+    /* 越过停车标 = 冲标 */
+    handled[stationIdx]=true;autoHold=true;holdReason='overrun';dwell=1.2;
     if(!noFoul())addScore(-150);
-    stat('✕ 冲站 '+s.n+(noFoul()?' · 免罚':' · -150'));
-    if(stationIdx<STATIONS.length-1)stationIdx++;
+    stat('✕ 冲过 '+s.n+' 停车标 '+Math.round(-gap*3.3)+' m'+(noFoul()?' · 免罚':' · -150'));
   }
 }
 function finish(){
@@ -341,22 +367,25 @@ function finish(){
 
 function step(dt){
   const lim=limitAt();
-  /* 牵引 / 制动 */
-  const acc=28*throttle;
-  let dec=30*brake+1.6;
-  if(keys.emergency)dec=62;
+  /* ---- 纵向力（单位 km/h 每秒）----
+     · 牵引只在按住时施力，松手=惰行，不再无脑掉速
+     · 滚动+空气阻力随速度平方增长，所以高速松手会明显掉速（真实）
+     · 低速时阻力趋近 0，不会自己溜停 */
+  const acc=30*throttle;
+  rollRes=0.02*v + 0.0045*v*v;          // 100km/h ≈ 65 /s，轻微下坡感
+  let dec=34*brake + (throttle?0:rollRes);
+  if(keys.emergency)dec=70;
   const prevV=v;
-  v+=acc*dt;v-=dec*dt;v=Math.max(0,Math.min(148,v));
+  if(autoHold){ v=0; }
+  else { v+=acc*dt; v-=dec*dt; v=Math.max(0,Math.min(148,v)); }
   lastDecel=(prevV-v)/Math.max(dt,.001);
-  if(keys.emergency)brake=1;
-  if(autoHold){v=0;}
   d+=(v/12)*dt;   // 1 单位 ≈ 3.3 m → km/h ÷ 12
 
   /* 违规 */
   const over=v>lim+3;
   document.getElementById('warn').classList.toggle('on',over);
   if(over&&!noFoul()){warnT+=dt;if(warnT>1){warnT=0;addScore(-8);}}
-  if(lastDecel>48&&!noFoul()&&!keys.emergency)addScore(-.6*dt*10);
+  if(lastDecel>58&&!noFoul()&&!keys.emergency)addScore(-6*dt);
   if(score<0)score=0;
 
   stopCheck(dt);
@@ -365,9 +394,12 @@ function step(dt){
 
   /* HUD */
   const s=STATIONS[stationIdx];
-  const gap=s?Math.max(0,Math.round((s.d-d)*3.3)):0;
+  const raw=s?s.stop-d:0;
+  const gap=s?Math.max(0,Math.round(raw*3.3)):0;
   document.getElementById('next').textContent=s?s.n:'终点';
-  document.getElementById('dist').textContent=gap+' m';
+  document.getElementById('dist').textContent =
+    !s ? '—' : autoHold ? (holdReason==='overrun'?'冲标 · 停车':'停稳 · 站内')
+       : Math.abs(raw)<=WIN ? '进入停车标' : gap+' m';
   document.getElementById('spd').textContent=Math.round(v);
   document.getElementById('spd').classList.toggle('over',over);
   document.getElementById('limit').textContent=lim+' km/h';
@@ -420,7 +452,7 @@ document.getElementById('tHorn').addEventListener('mousedown',horn);
 /* ---------- 发车 / 重开 ---------- */
 document.getElementById('start').onclick=()=>{
   if(finished){
-    d=0;v=0;score=0;throttle=0;brake=0;stationIdx=1;dwell=0;autoHold=false;warnT=0;
+    d=0;v=0;score=0;throttle=0;brake=0;stationIdx=1;dwell=0;autoHold=false;holdReason='';warnT=0;rollRes=0;
     handled.forEach((_,i)=>handled[i]=(i===0));
     keys.up=keys.down=keys.emergency=false;syncInput();
     finished=false;
