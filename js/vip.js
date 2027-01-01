@@ -6,8 +6,8 @@
 (function(){
   'use strict';
 
-  const GM = (location.pathname.match(/(loki-arena|loki-jump|rune-match)/)||[])[1];
-  const GAME = {'loki-arena':'arena','loki-jump':'jump','rune-match':'rune'}[GM] || 'home';
+  const GM = (location.pathname.match(/(loki-arena|loki-jump|rune-match|loki-express)/)||[])[1];
+  const GAME = {'loki-arena':'arena','loki-jump':'jump','rune-match':'rune','loki-express':'express'}[GM] || 'home';
 
   const DEFS = {
     arena:[
@@ -25,6 +25,11 @@
       {k:'moves', n:'无限步数', d:'步数不再减少'},
       {k:'combo', n:'连击 ×2', d:'连击倍率加倍'},
       {k:'hint',  n:'常驻提示', d:'高亮一步可消除的交换'}
+    ],
+    express:[
+      {k:'nofoul',  n:'免罚超速', d:'超速与急刹不扣分'},
+      {k:'autostop',n:'自动对标', d:'进站自动减速精确停稳'},
+      {k:'boost',   n:'分数 ×2', d:'结算得分加成'}
     ]
   };
 

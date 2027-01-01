@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>港铁机场快线 · 模拟驾驶 · Loki</title>
+<link rel="stylesheet" href="../../../css/style.css">
+<style>
+  html,body{margin:0;height:100%;background:#060f1a;overflow:hidden;color:#dceaf6;
+    touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  h1,h2,h3,p,span,div{color:inherit}
+  #scene{position:fixed;inset:0;z-index:0}
+
+  /* ---------- 驾驶舱 HUD ---------- */
+  .hud{position:fixed;z-index:5;font-family:var(--mono);color:#dceaf6;pointer-events:none;text-shadow:0 0 8px rgba(6,15,26,.95)}
+  .hud-tl{top:68px;left:5vw}
+  .hud-tr{top:68px;right:5vw;text-align:right}
+  .hud-bl{bottom:24px;left:5vw}
+  .hud-br{bottom:24px;right:5vw;text-align:right}
+  .hud .lbl{font-size:.66rem;color:#7e93a8;letter-spacing:2px}
+  .hud .val{font-size:1.5rem;color:#38bdf8}
+  .hud .val.amber{color:#ffb454}
+  #spd{font-size:3.1rem;line-height:1;color:#38bdf8;font-weight:700}
+  #spd.over{color:#f87171;text-shadow:0 0 18px rgba(248,113,113,.8)}
+  #limit{font-size:1.1rem;color:#ffb454}
+  .bar{width:210px;height:7px;border:1px solid rgba(56,189,248,.4);margin-top:7px;background:rgba(6,15,26,.6)}
+  .bar i{display:block;height:100%;background:#38bdf8;width:0%;transition:.1s linear}
+  #stat{position:fixed;z-index:6;top:22%;left:50%;transform:translateX(-50%);font-family:var(--mono);
+    font-size:clamp(.9rem,2.6vw,1.35rem);letter-spacing:2px;color:#ffd76a;text-shadow:0 0 20px rgba(255,180,84,.8);
+    opacity:0;white-space:nowrap;pointer-events:none}
+  #stat.show{animation:statIn 1.8s ease}
+  @keyframes statIn{0%{opacity:0;transform:translateX(-50%) translateY(12px)}
+    16%{opacity:1;transform:translateX(-50%) translateY(0)}72%{opacity:1}100%{opacity:0}}
+  #warn{position:fixed;z-index:6;top:14%;left:50%;transform:translateX(-50%);font-family:var(--mono);
+    font-size:.85rem;letter-spacing:3px;color:#f87171;opacity:0;transition:opacity .2s;pointer-events:none}
+  #warn.on{opacity:1;animation:blink .7s infinite alternate}
+  @keyframes blink{to{opacity:.35}}
+  .panel{position:fixed;z-index:6}
+  .back{top:68px;left:50%;transform:translateX(-50%)}
+  #nyTag{position:fixed;z-index:5;bottom:8px;left:50%;transform:translateX(-50%);font-family:var(--mono);
+    font-size:.68rem;letter-spacing:2px;color:#ffd76a;opacity:.85;pointer-events:none}
+
+  /* ---------- 面板/覆盖层 ---------- */
+  #overlay{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(6,15,26,.84);backdrop-filter:blur(6px)}
+  .box{background:linear-gradient(180deg,#0d2137,#0a1826);border:1px solid rgba(56,189,248,.22);border-radius:4px;
+    padding:32px 36px;max-width:420px;text-align:center;position:relative;color:#dceaf6}
+  .box::before,.box::after{content:"";position:absolute;width:16px;height:16px;border:1px solid #38bdf8;opacity:.6}
+  .box::before{top:10px;left:10px;border-right:none;border-bottom:none}
+  .box::after{bottom:10px;right:10px;border-left:none;border-top:none}
+  .box h2{margin:12px 0;color:#dceaf6;font-size:1.6rem}
+  .box p{color:#7e93a8;font-size:.88rem;line-height:1.75;margin-bottom:20px}
+  .box p b{color:#38bdf8}
+  .keys{font-family:var(--mono);font-size:.76rem;color:#7e93a8;line-height:2;margin:16px 0}
+  .keys kbd{display:inline-block;padding:2px 8px;border:1px solid rgba(56,189,248,.4);border-radius:3px;
+    color:#38bdf8;background:rgba(56,189,248,.08)}
+  #final{font-size:2.4rem;color:#ffb454;font-family:var(--mono);margin:6px 0}
+
+  /* ---------- 触摸屏控件 ---------- */
+  .touch-ui{display:none}
+  body.touch .touch-ui{display:grid}
+  .touch-ui{position:fixed;z-index:7;touch-action:none;place-items:center;border-radius:50%;
+    font-family:var(--mono);font-weight:700;color:#dceaf6;background:rgba(13,33,55,.78);
+    border:2px solid rgba(56,189,248,.55);box-shadow:0 0 18px rgba(56,189,248,.18)}
+  .touch-ui.on{background:rgba(56,189,248,.42);box-shadow:0 0 28px rgba(56,189,248,.6)}
+  #tUp{left:5vw;bottom:13vh;width:108px;height:108px;font-size:1rem;color:#38bdf8}
+  #tDown{left:calc(5vw + 126px);bottom:13vh;width:108px;height:108px;font-size:1rem;color:#ffb454;
+    border-color:rgba(255,180,84,.6)}
+  #tHorn{right:6vw;bottom:13vh;width:76px;height:76px;font-size:.72rem;letter-spacing:1px}
+  body.touch .hud-bl{bottom:calc(13vh + 126px)}
+  body.touch .hud-br{bottom:calc(13vh + 126px)}
+  body.touch #nyTag{display:none}
+  @media(max-height:520px){
+    #tUp,#tDown{width:86px;height:86px;bottom:9vh}
+    #tDown{left:calc(5vw + 100px)}
+    body.touch .hud-bl,body.touch .hud-br{bottom:calc(9vh + 100px)}
+  }
+  @media(prefers-reduced-motion:reduce){#stat.show{animation:none;opacity:1}}
+</style>
+<script src="../../../js/supabase.js"></script>
+<script src="../../../js/vip.js"></script>
+</head>
+<body>
+<div id="scene"></div>
+
+<div class="hud hud-tl">
+  <div class="lbl">NEXT STOP</div><div class="val amber" id="next">香港站</div>
+  <div class="lbl" style="margin-top:6px">DISTANCE</div><div class="val" id="dist">0 m</div>
+  <div class="bar"><i id="prog"></i></div>
+</div>
+<div class="hud hud-tr">
+  <div class="lbl">SPEED LIMIT</div><div id="limit">110 km/h</div>
+  <div class="lbl" style="margin-top:8px">SCORE</div><div class="val" id="score">0</div>
+  <div class="lbl" style="margin-top:6px">BEST</div><div class="val" id="best">0</div>
+</div>
+<div class="hud hud-bl"><div class="lbl">TRACTION / BRAKE</div><div id="spd">0</div><div class="lbl">km/h · AEL</div></div>
+<div class="hud hud-br"><div class="lbl">SEGMENT</div><div class="val" id="seg">地下隧道</div><div class="lbl" style="margin-top:6px">SERVICE · <span id="svc">AEL 2027</span></div></div>
+<div id="warn">⚠ 超速 / SPEED LIMIT EXCEEDED</div>
+<div id="stat" aria-live="polite"></div>
+<div id="nyTag">✦ 2027 特别班次 · ᛚ</div>
+<div class="panel back"><a href="../../index.html" class="btn btn-ghost" style="padding:8px 16px">← 自研区</a></div>
+
+<div id="tUp" class="touch-ui">▲<br>牵引</div>
+<div id="tDown" class="touch-ui">▼<br>制动</div>
+<div id="tHorn" class="touch-ui">◉ 鸣笛</div>
+
+<div id="overlay"><div class="box">
+  <div class="brand" style="justify-content:center"><img src="../../../assets/loki-nav.svg" alt="Loki" height="40"></div>
+  <h2>港铁机场快线 · 模拟驾驶</h2>
+  <p>Three.js 司机视角。香港 → 九龙 → 青衣 → 机场 → 博览馆，<br>按限速平稳驾驶，<b>对标停站</b>拿高分。</p>
+  <div class="keys">
+    <kbd>W</kbd>/<kbd>↑</kbd> 牵引　<kbd>S</kbd>/<kbd>↓</kbd> 制动　<kbd>空格</kbd> 急刹<br>
+    <kbd>H</kbd> 鸣笛　·　触屏用下方大按钮
+  </div>
+  <div id="finalBox" hidden><div class="lbl" style="font-family:var(--mono);color:#7e93a8">本次得分</div><div id="final">0</div></div>
+  <button class="btn btn-primary" id="start">▶ 发车</button>
+</div></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* ============================================================
+   AEL · 港铁机场快线模拟驾驶
+   1 世界单位 = 5 m；世界沿 -z 铺开，车以里程 d 前进
+   ============================================================ */
+const STATIONS = [
+  {n:'香港站',   d:0,    seg:0},
+  {n:'九龙站',   d:480,  seg:0},
+  {n:'青衣站',   d:1100, seg:1},
+  {n:'机场站',   d:2100, seg:0},
+  {n:'博览馆站', d:2400, seg:1}
+];
+const END = 2450;
+const TUNNELS = [[0,520],[1250,2050]];
+const inTunnel = d => TUNNELS.some(([a,b])=>d>=a && d<b);
+const segName  = d => inTunnel(d)?'地下隧道':'高架 / 跨海段';
+
+let renderer,scene,camera,clock,raf;
+let running=false,finished=false;
+let d=0, v=0, throttle=0, brake=0;
+let score=0, best=+(localStorage.getItem('loki_express_best')||0)||0;
+let stationIdx=1, dwell=0, autoHold=false, lastDecel=0, warnT=0;
+const handled = STATIONS.map(()=>false);
+handled[0]=true;   // 香港站为始发站，无需对标
+const CH = window.LokiCheats;
+window.LokiScores?.init('express',x=>{best=Math.max(best,x);document.getElementById('best').textContent=best;});
+
+const IS_TOUCH=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||navigator.maxTouchPoints>0;
+if(IS_TOUCH) document.body.classList.add('touch');
+
+/* ---------- 场景搭建 ---------- */
+function mat(hex,opts={}){return new THREE.MeshBasicMaterial({color:hex,...opts});}
+const C={rail:0x8fa9bd,sleeper:0x243b52,bed:0x101d2b,wall:0x14283d,top:0x0d1c2b,
+  lamp:0x38bdf8,lampWarm:0xffb454,glass:0x1a3a55,platform:0x1b3348,sign:0xffd76a,city:0x0a1726,win:0xffd76a};
+
+function box(w,h,l,color,x,y,z,parent=scene){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat(color));
+  m.position.set(x,y,z);parent.add(m);return m;
+}
+function inst(geo,material,list){
+  const im=new THREE.InstancedMesh(geo,material,list.length);
+  const m=new THREE.Matrix4();
+  list.forEach((p,i)=>{m.makeTranslation(p[0],p[1],p[2]);im.setMatrixAt(i,m);});
+  im.instanceMatrix.needsUpdate=true;scene.add(im);return im;
+}
+
+function makeSign(text){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=128;
+  const g=cv.getContext('2d');
+  g.fillStyle='#0a1826';g.fillRect(0,0,512,128);
+  g.strokeStyle='#38bdf8';g.lineWidth=5;g.strokeRect(6,6,500,116);
+  g.fillStyle='#ffd76a';g.font='bold 62px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(text,256,66);
+  g.fillStyle='#7e93a8';g.font='22px monospace';g.fillText('AEL · 2027',256,108);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(9,2.25),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));
+  return p;
+}
+
+function buildWorld(){
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x060f1a);
+  scene.fog=new THREE.FogExp2(0x060f1a,0.0052);
+  camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,0.1,620);
+
+  /* --- 轨道 --- */
+  box(7,.3,END+80,C.bed,0,-.28,-(END+80)/2+40);
+  box(.22,.22,END+80,C.rail,-1.05,.12,-(END+80)/2+40);
+  box(.22,.22,END+80,C.rail, 1.05,.12,-(END+80)/2+40);
+  const sleepers=[];for(let z=0;z<=END+40;z+=3)sleepers.push([0,.02,-z]);
+  inst(new THREE.BoxGeometry(3.4,.16,.55),mat(C.sleeper),sleepers);
+
+  /* --- 隧道环 + 灯带 --- */
+  const walls=[],tops=[],lamps=[],lampsW=[];
+  for(let z=0;z<=END;z+=16){
+    if(!inTunnel(z))continue;
+    walls.push([-6.3,3.6,-z],[6.3,3.6,-z]);
+    tops.push([0,7.3,-z]);
+    ((z/16)%2===0?lamps:lampsW).push([-5.95,5.5,-z],[5.95,5.5,-z]);
+  }
+  inst(new THREE.BoxGeometry(.5,7.4,16),mat(C.wall),walls);
+  inst(new THREE.BoxGeometry(13.1,.5,16),mat(C.top),tops);
+  inst(new THREE.BoxGeometry(.22,.22,3),mat(C.lamp),lamps);
+  inst(new THREE.BoxGeometry(.22,.22,3),mat(C.lampWarm),lampsW);
+
+  /* --- 高架：桥面 / 栏杆 / 桥墩 --- */
+  for(let z=0;z<=END;z+=40){
+    if(inTunnel(z))continue;
+    box(.18,1.25,40,0x22405c,-7.1,.6,-z-20);
+    box(.18,1.25,40,0x22405c, 7.1,.6,-z-20);
+    box(3.4,9,2,C.city,0,-5,-z);
+  }
+
+  /* --- 远处夜景楼群 + 窗灯 --- */
+  const city=[],wins=[];
+  for(let i=0;i<150;i++){
+    const side=i%2?1:-1;
+    const x=side*(24+Math.random()*62);
+    const z=-Math.random()*END;
+    const h=8+Math.random()*38, w=4+Math.random()*8;
+    city.push([x,-6+h/2,z,h]);
+    for(let k=0;k<3;k++)wins.push([x+(Math.random()-.5)*w*.7,-6+Math.random()*h*.8,z+(Math.random()-.5)*3]);
+  }
+  const cg=new THREE.BoxGeometry(1,1,1);
+  const ci=new THREE.InstancedMesh(cg,mat(C.city),city.length);
+  const mm=new THREE.Matrix4();
+  city.forEach((p,i)=>{mm.compose(new THREE.Vector3(p[0],p[1],p[2]),new THREE.Quaternion(),new THREE.Vector3(6,p[3],6));ci.setMatrixAt(i,mm);});
+  ci.instanceMatrix.needsUpdate=true;scene.add(ci);
+  inst(new THREE.BoxGeometry(.5,.5,.15),mat(C.win),wins);
+
+  /* --- 星空 --- */
+  const sp=[];for(let i=0;i<260;i++)sp.push((Math.random()-.5)*500,20+Math.random()*90,-Math.random()*END);
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0x9fc6e8,size:.7})));
+
+  /* --- 站台 --- */
+  STATIONS.forEach((s,i)=>{
+    const z=-s.d;
+    box(4.6,1.1,86,C.platform,-5.2,.25,z);
+    box(4.6,1.1,86,C.platform, 5.2,.25,z);
+    for(let k=-38;k<=38;k+=5.5){
+      box(.16,2.9,.3,C.glass,-3.05,2.3,z+k);
+      box(.16,2.9,.3,C.glass, 3.05,2.3,z+k);
+    }
+    for(let k=-32;k<=32;k+=16){
+      box(.5,.5,3,C.lampWarm,-3.0,4.4,z+k);
+      box(.5,.5,3,C.lampWarm, 3.0,4.4,z+k);
+    }
+    const sign=makeSign(s.n);sign.position.set(-5.2,4.2,z-8);sign.rotation.y=Math.PI/2;scene.add(sign);
+    const sign2=makeSign(s.n);sign2.position.set(5.2,4.2,z-8);sign2.rotation.y=-Math.PI/2;scene.add(sign2);
+    box(13,.3,1.2,i===0?C.lampWarm:C.lamp,0,6.6,z); // 站顶横梁灯
+  });
+
+  /* --- 金色 ᛚ 新年符文（窗外飘） --- */
+  const runes=[];
+  for(let i=0;i<70;i++){
+    const cv=document.createElement('canvas');cv.width=64;cv.height=64;
+    const g=cv.getContext('2d');g.fillStyle='#ffd76a';g.font='bold 48px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ᛚ',32,34);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+    const sp2=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,opacity:.55}));
+    sp2.position.set((i%2?1:-1)*(9+Math.random()*20),1+Math.random()*9,-Math.random()*END);
+    sp2.scale.set(2.2,2.2,1);sp2.userData.sp=.4+Math.random()*1.1;scene.add(sp2);runes.push(sp2);
+  }
+  scene.userData.runes=runes;
+
+  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(innerWidth,innerHeight);
+  document.getElementById('scene').appendChild(renderer.domElement);
+  clock=new THREE.Clock();
+  addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+  });
+}
+
+/* ---------- 提示 / 音效 ---------- */
+function stat(msg){
+  const e=document.getElementById('stat');e.textContent=msg;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');
+}
+function horn(){
+  try{
+    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    [420,560].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.12,ac.currentTime+.04);
+      g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.5+i*.05);
+      o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.6);});
+    setTimeout(()=>ac.close(),900);
+  }catch(e){}
+}
+function addScore(n){score=Math.max(0,score+n);document.getElementById('score').textContent=Math.round(score);}
+const noFoul=()=>!!CH?.on('nofoul');
+
+/* ---------- 驾驶物理与判定 ---------- */
+function limitAt(){
+  const s=STATIONS[stationIdx];
+  if(s && !handled[stationIdx]){
+    const gap=s.d-d;
+    if(gap<90 && gap>-12)return 45;
+    if(gap<190)return 70;
+  }
+  return inTunnel(d)?110:130;
+}
+function stopCheck(dt){
+  const s=STATIONS[stationIdx];
+  if(!s||handled[stationIdx])return;
+  const gap=s.d-d;
+  if(dwell>0){
+    dwell-=dt;
+    if(dwell<=0){autoHold=false;if(stationIdx<STATIONS.length-1)stationIdx++;stat('车门关闭 · 发车');}
+    return;
+  }
+  if(CH?.on('autostop') && gap<28 && gap>-3){
+    v=Math.max(0,v-70*dt);
+    if(v<1.5){v=0;d=s.d;}
+  }
+  if(Math.abs(gap)<=8 && v<6){
+    v=0;handled[stationIdx]=true;dwell=1.7;autoHold=true;
+    const acc=Math.max(0,Math.round(300*(1-Math.abs(gap)/8)));
+    addScore(200+acc);
+    stat('✓ '+s.n+' 对标停稳 · 精度 +'+acc);
+  }else if(gap<-9){
+    handled[stationIdx]=true;
+    if(!noFoul())addScore(-150);
+    stat('✕ 冲站 '+s.n+(noFoul()?' · 免罚':' · -150'));
+    if(stationIdx<STATIONS.length-1)stationIdx++;
+  }
+}
+function finish(){
+  if(finished)return;
+  finished=true;running=false;
+  let total=Math.round(score);
+  if(CH?.on('boost'))total*=2;
+  if(total>best){best=total;window.LokiScores?.save('express',best);}
+  document.getElementById('best').textContent=best;
+  document.getElementById('final').textContent=total+(CH?.on('boost')?' ×2':'');
+  document.getElementById('finalBox').hidden=false;
+  document.getElementById('start').textContent='↻ 再跑一班';
+  document.getElementById('overlay').style.display='grid';
+  stat('✦ 2027 · 抵达博览馆站');
+}
+
+function step(dt){
+  const lim=limitAt();
+  /* 牵引 / 制动 */
+  const acc=28*throttle;
+  let dec=30*brake+1.6;
+  if(keys.emergency)dec=62;
+  const prevV=v;
+  v+=acc*dt;v-=dec*dt;v=Math.max(0,Math.min(148,v));
+  lastDecel=(prevV-v)/Math.max(dt,.001);
+  if(keys.emergency)brake=1;
+  if(autoHold){v=0;}
+  d+=(v/12)*dt;   // 1 单位 ≈ 3.3 m → km/h ÷ 12
+
+  /* 违规 */
+  const over=v>lim+3;
+  document.getElementById('warn').classList.toggle('on',over);
+  if(over&&!noFoul()){warnT+=dt;if(warnT>1){warnT=0;addScore(-8);}}
+  if(lastDecel>48&&!noFoul()&&!keys.emergency)addScore(-.6*dt*10);
+  if(score<0)score=0;
+
+  stopCheck(dt);
+  if(d>=END && stationIdx===STATIONS.length-1 && handled[stationIdx])finish();
+  if(d>=END+40)finish();
+
+  /* HUD */
+  const s=STATIONS[stationIdx];
+  const gap=s?Math.max(0,Math.round((s.d-d)*3.3)):0;
+  document.getElementById('next').textContent=s?s.n:'终点';
+  document.getElementById('dist').textContent=gap+' m';
+  document.getElementById('spd').textContent=Math.round(v);
+  document.getElementById('spd').classList.toggle('over',over);
+  document.getElementById('limit').textContent=lim+' km/h';
+  document.getElementById('score').textContent=Math.round(score);
+  document.getElementById('seg').textContent=segName(d);
+  document.getElementById('prog').style.width=Math.min(100,d/END*100)+'%';
+
+  /* 相机 + 车灯 + 符文飘动 */
+  const cz=-d;
+  camera.position.set(0,2.5,cz);
+  camera.lookAt(0,2.15,cz-45);
+  scene.userData.runes.forEach(r=>{r.position.y+=r.userData.sp*dt;if(r.position.y>12)r.position.y=1;});
+}
+
+function frame(){
+  raf=requestAnimationFrame(frame);
+  const dt=Math.min(clock.getDelta(),.05);
+  if(running&&!finished)step(dt);
+  renderer.render(scene,camera);
+}
+
+/* ---------- 输入 ---------- */
+const keys={up:false,down:false,emergency:false};
+function syncInput(){throttle=keys.up?1:0;brake=(keys.down||keys.emergency)?1:0;}
+addEventListener('keydown',e=>{
+  if(e.code==='KeyW'||e.code==='ArrowUp'){keys.up=true;syncInput();e.preventDefault();}
+  if(e.code==='KeyS'||e.code==='ArrowDown'){keys.down=true;syncInput();e.preventDefault();}
+  if(e.code==='Space'){keys.emergency=true;syncInput();e.preventDefault();}
+  if(e.code==='KeyH')horn();
+});
+addEventListener('keyup',e=>{
+  if(e.code==='KeyW'||e.code==='ArrowUp')keys.up=false;
+  if(e.code==='KeyS'||e.code==='ArrowDown')keys.down=false;
+  if(e.code==='Space')keys.emergency=false;
+  syncInput();
+});
+function bindHold(id,on,off){
+  const el=document.getElementById(id);
+  const start=e=>{e.preventDefault();el.classList.add('on');on();};
+  const end=e=>{if(e)e.preventDefault();el.classList.remove('on');off();};
+  el.addEventListener('touchstart',start,{passive:false});
+  el.addEventListener('touchend',end);el.addEventListener('touchcancel',end);
+  el.addEventListener('mousedown',start);el.addEventListener('mouseup',end);el.addEventListener('mouseleave',end);
+}
+bindHold('tUp',()=>{keys.up=true;syncInput();},()=>{keys.up=false;syncInput();});
+bindHold('tDown',()=>{keys.down=true;syncInput();},()=>{keys.down=false;syncInput();});
+document.getElementById('tHorn').addEventListener('touchstart',e=>{e.preventDefault();horn();},{passive:false});
+document.getElementById('tHorn').addEventListener('mousedown',horn);
+
+/* ---------- 发车 / 重开 ---------- */
+document.getElementById('start').onclick=()=>{
+  if(finished){
+    d=0;v=0;score=0;throttle=0;brake=0;stationIdx=1;dwell=0;autoHold=false;warnT=0;
+    handled.forEach((_,i)=>handled[i]=(i===0));
+    keys.up=keys.down=keys.emergency=false;syncInput();
+    finished=false;
+    document.getElementById('finalBox').hidden=true;
+    document.getElementById('start').textContent='▶ 发车';
+  }
+  document.getElementById('overlay').style.display='none';
+  if(!renderer){buildWorld();frame();}
+  running=true;clock.start();
+  stat('✦ 2027 特别班次 · 香港站发车');
+};
+document.getElementById('best').textContent=best;
+</script>
+</body>
+</html>

@@ -3,7 +3,8 @@
 > 暗夜霓虹之下，诡计与创造的交汇处。
 > 纯静态 · 零构建 · 科技风 UI
 
-**线上地址**：https://loki-2027.github.io
+**线上地址**：https://loki.bot.cd （自定义域 · 证书签发中）
+**原地址**：https://loki-2027.github.io（301 跳转至新域）
 
 ## 目录结构
 ```
@@ -17,7 +18,8 @@
 │  └─ games/
 │     ├─ loki-arena/     🌧️ 雨夜街区（Three.js 第一视角）
 │     ├─ loki-jump/      🃏 诡计跳跃（Canvas 平台跳跃）
-│     └─ rune-match/     ᛚ 符文消消乐（三消）
+│     ├─ rune-match/     ᛚ 符文消消乐（三消）
+│     └─ loki-express/   🚆 港铁机场快线（Three.js 模拟驾驶）
 ├─ astra/              Astra 精选：外链卡 + 版权说明（只链不搬）
 ├─ cat/                  编程猫区占位
 ├─ xiaoluo/             小罗 AI 跳转页 → https://aixiaoluo.dpdns.org
@@ -43,12 +45,12 @@ python3 -m http.server 8000
 
 ## 登录配置（已启用）
 - Supabase → Auth → Providers → GitHub 开，Client ID / Secret 只进后台
-- Auth → URL Configuration：Site URL `https://loki-2027.github.io`，Redirect URLs 加 `/auth/callback.html`
+- Auth → URL Configuration：Site URL `https://loki.bot.cd`，Redirect URLs 加 `https://loki.bot.cd/auth/callback.html`
 - SQL Editor 跑一次 `supabase-profiles.sql`
 - 前端只放 publishable / anon key，**secret key 与 OAuth secret 绝不进仓库**
 
 ## 最高分云同步
-三款游戏结算时 `LokiScores.save()` 写本地并尽力写 `profiles` 的 `jump_best` / `rune_best` / `arena_best`；登录后进游戏页自动把本地与云端取 max 合并。未登录 / 离线 / RLS 拦截一律静默降级为纯本地。
+四款游戏结算时 `LokiScores.save()` 写本地并尽力写 `profiles` 的 `jump_best` / `rune_best` / `arena_best` / `express_best`；登录后进游戏页自动把本地与云端取 max 合并。未登录 / 离线 / RLS 拦截一律静默降级为纯本地。
 
 ## VIP · 官方外挂
 管理员在 Supabase 执行 `supabase-vip.sql` 建 `vip_grants` 表后，用文件底部的语句按用户名或 user_id 授予/撤销。表开启 RLS 且**只有 SELECT 策略**，前端只读得到「自己是不是 VIP」，无法自授、不泄露名单。
@@ -60,6 +62,7 @@ python3 -m http.server 8000
 | 雨夜街区 | 无敌模式 / 无限弹药 / 双倍伤害 / 自动瞄准 |
 | 诡计跳跃 | 低重力 / 不坠落 / 分数 ×2 |
 | 符文消消乐 | 无限步数 / 连击 ×2 / 常驻提示 |
+| 机场快线 | 免罚超速 / 自动对标 / 分数 ×2 |
 
 ⚠️ 外挂成绩照常写入最高分云同步，属官方许可玩法，不视为作弊封禁对象。
 
@@ -68,9 +71,10 @@ python3 -m http.server 8000
 - 雨夜街区：左摇杆移动、右侧区域拖动瞄准、按住 FIRE 连发、R 换弹、RUN 冲刺
 - 诡计跳跃：◀ ▶ 方向键（按住）、▲ 补跳，画面左右半屏按住移动 + 上滑跳
 - 符文消消乐：点选两格或直接从一格滑向相邻格交换
+- 机场快线：▲ 牵引 / ▼ 制动 两个大按住按钮 + ◉ 鸣笛
 
 ## 2027 贺新年
-首页 `#newyear` 为跨年 HUD 面板（琥珀金横幅、ᛚ 符文烟花、归零倒计时、开发者留言）。三款游戏各藏一枚彩蛋：消消乐消除时飘金色 ᛚ + 连击带 2027、跳跃画布飘金色符文、枪战波次横幅 `2027 · WAVE N`。
+首页 `#newyear` 为跨年 HUD 面板（琥珀金横幅、ᛚ 符文烟花、归零倒计时、开发者留言）。四款游戏各藏一枚彩蛋：消消乐消除时飘金色 ᛚ + 连击带 2027、跳跃画布飘金色符文、枪战波次横幅 `2027 · WAVE N`、机场快线为 `2027 特别班次`（站名牌与窗外金色符文）。
 
 ## 登录按钮状态
 - 🟢 GitHub（主入口）

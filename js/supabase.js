@@ -135,8 +135,8 @@
      登录后：本地与云端取 max 合并，新纪录回写 profiles 表
      profiles 列由 supabase-profiles.sql 建立，secret 不进前端
      ============================================================ */
-  const SCORE_COLS = { jump:'jump_best', rune:'rune_best', arena:'arena_best' };
-  const SCORE_KEYS = { jump:'loki_jump_best', rune:'loki_rune_best', arena:'loki_arena_best' };
+  const SCORE_COLS = { jump:'jump_best', rune:'rune_best', arena:'arena_best', express:'express_best' };
+  const SCORE_KEYS = { jump:'loki_jump_best', rune:'loki_rune_best', arena:'loki_arena_best', express:'loki_express_best' };
   const localBest = g => +(localStorage.getItem(SCORE_KEYS[g])||0) || 0;
 
   const LokiScores = {
