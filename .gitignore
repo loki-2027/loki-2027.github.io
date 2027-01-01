@@ -10,3 +10,9 @@ Thumbs.db
 # 编辑器
 .vscode/
 .idea/
+
+# 版权音频（VIP 音乐彩蛋，仅本机自用，勿入库）
+*.mp3
+*.m4a
+*.flac
+*.wav

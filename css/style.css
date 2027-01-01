@@ -365,3 +365,14 @@ footer a{color:var(--sky);text-decoration:none}
 .bts-lines p.go{color:var(--amber);font-weight:700;text-shadow:0 0 18px rgba(255,180,84,.5)}
 .bts-quote p{font-size:clamp(1rem,3.2vw,1.5rem)}
 @media(max-width:640px){.bts-lines{padding:14px 16px}.bts-lines p{font-size:.88rem;line-height:1.95}}
+
+/* VIP 音乐彩蛋 · 右下角音符按钮 */
+.music-egg{position:fixed;right:18px;bottom:18px;z-index:80;width:42px;height:42px;
+  border-radius:50%;border:1px solid var(--line);background:var(--panel);
+  color:var(--txt);font-size:18px;line-height:1;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 22px rgba(0,0,0,.38);backdrop-filter:blur(8px);
+  transition:transform .2s ease,opacity .2s ease,box-shadow .2s ease}
+.music-egg:hover{transform:translateY(-2px) scale(1.06);box-shadow:0 10px 28px rgba(56,189,248,.28)}
+.music-egg.off{opacity:.5}
+@media(max-width:640px){.music-egg{right:14px;bottom:14px;width:38px;height:38px;font-size:16px}}
