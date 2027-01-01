@@ -351,3 +351,17 @@ footer a{color:var(--sky);text-decoration:none}
 .ny-more{margin-top:12px;font-family:var(--mono);font-size:.74rem}
 .ny-more a{color:var(--amber);text-decoration:none;border-bottom:1px dashed rgba(255,180,84,.5);padding-bottom:2px}
 .ny-more a:hover{color:#ffd76a;border-bottom-style:solid}
+
+/* 幕后 · 歌词定稿全文 */
+.bts-lyrics{display:flex;flex-direction:column;gap:16px}
+.bts-lyric{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  border-left:2px solid var(--sky);overflow:hidden}
+.bts-lyric-tag{font-family:var(--mono);font-size:.68rem;letter-spacing:2px;color:var(--amber);
+  padding:10px 18px;background:rgba(56,189,248,.06);border-bottom:1px solid var(--line-soft)}
+.bts-lines{padding:18px 22px}
+.bts-lines p{font-size:.94rem;line-height:2;color:var(--txt);letter-spacing:.3px}
+.bts-lines p.err{font-family:var(--mono);color:var(--red);font-size:.86rem;
+  text-shadow:0 0 14px rgba(248,113,113,.35);margin-top:4px}
+.bts-lines p.go{color:var(--amber);font-weight:700;text-shadow:0 0 18px rgba(255,180,84,.5)}
+.bts-quote p{font-size:clamp(1rem,3.2vw,1.5rem)}
+@media(max-width:640px){.bts-lines{padding:14px 16px}.bts-lines p{font-size:.88rem;line-height:1.95}}

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>夜航终端 · 幕后 | Loki 罗奇游戏站</title>
-<meta name="description" content="《夜航终端》幕后飞行日志：凌晨的终端、转圈的仪表盘、32 个 token，和那群不肯等加载的人。">
+<meta name="description" content="《夜航终端》歌词定稿与幕后飞行日志：凌晨的终端、转圈的仪表盘、三十二个 token，和那群不肯等加载的人。">
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" type="image/svg+xml" href="assets/loki-favicon.svg">
 <link rel="apple-touch-icon" href="assets/loki-favicon.svg">
@@ -37,55 +37,101 @@
   <div><b>REC</b><span>2026.12.05</span></div>
   <div><b>TRACK</b><span>夜航终端</span></div>
   <div><b>RUNTIME</b><span>04:00</span></div>
-  <div><b>STATUS</b><span class="ok"><i></i> ARRIVED</span></div>
+  <div><b>STATUS</b><span class="ok"><i></i> ARRIVED · 200</span></div>
 </section>
 
-<!-- ============ 飞行日志 ============ -->
+<!-- ============ 歌词定稿 ============ -->
 <section class="wrap">
   <div class="sec-head reveal">
-    <div class="kicker">// FLIGHT LOG</div>
-    <h2>那一夜的<em>时间线</em></h2>
+    <div class="kicker">// FULL LYRIC · 定稿</div>
+    <h2>夜航<em>终端</em> · 全文</h2>
   </div>
-  <p class="bts-tip reveal">以下为录音整理节选，部分字句待校订；以原稿为准。</p>
+  <p class="bts-tip reveal">依 2026.12.05 录音校订，以下为定稿全文。</p>
 
-  <div class="bts-log">
-    <article class="bts-entry reveal">
-      <div class="bts-ts">00:13 <span>→</span> 01:07</div>
-      <div class="bts-body">
-        <blockquote>山一程水一程可你到天明。<br>半窗残月照孤灯，照我键盘冷。</blockquote>
-        <p>古风起兴，下一秒直接摔进 <code>merge conflict in index</code>。整首歌的落差在这一下就立住了。</p>
+  <div class="bts-lyrics">
+    <article class="bts-lyric reveal">
+      <div class="bts-lyric-tag">01 // 主歌 · 古风起兴</div>
+      <div class="bts-lines">
+        <p>山一程，水一程，commit 到天明</p>
+        <p>半窗残月照孤灯，照我键盘冷</p>
+        <p>fetch 千行皆不见，只余报错横</p>
+        <p>忽闻海外传回响——编译已成</p>
       </div>
     </article>
 
-    <article class="bts-entry reveal">
-      <div class="bts-ts">01:20 <span>→</span> 02:24</div>
-      <div class="bts-body">
-        <blockquote>凌晨 3 点半终端还在闪。<br>curl 发出去，页面还在转。</blockquote>
-        <p>控制台在加载，命令行不加载——于是从「加加加加你个头啊」直接切到 <code>add site</code>、<code>post zones</code>，权限不够就回去勾 <code>zone edit</code>。域名到手 0 元，两条 NS 抄下来，一字不能差。</p>
+    <article class="bts-lyric reveal">
+      <div class="bts-lyric-tag">02 // 副歌 · 代码入韵</div>
+      <div class="bts-lines">
+        <p>谁言异步不同步，await 一声万籁静</p>
+        <p>谁言分支不可越，cherry-pick 处见真章</p>
+        <p>从来圣贤皆寂寞，唯有 push 者留其名</p>
+        <p>却不料——</p>
+        <p class="err">CONFLICT (content): Merge conflict in index.js</p>
       </div>
     </article>
 
-    <article class="bts-entry reveal">
-      <div class="bts-ts">02:24 <span>→</span> 02:30</div>
-      <div class="bts-body">
-        <blockquote>这是一条一条零零打穿的，<br>别再等那转圈页了吧，刷新键松手，自己写请求。</blockquote>
-        <p>整首的题眼。不是等门开，是自己把请求写出去。</p>
+    <article class="bts-lyric reveal">
+      <div class="bts-lyric-tag">03 // Yo · 念白</div>
+      <div class="bts-lines">
+        <p>Yo ——</p>
+        <p>凌晨三点半，终端还在闪</p>
+        <p>curl 一发出去，页面还在转</p>
+        <p>Cloudflare 说"仍在加载"，加载你个头啊</p>
+        <p>我不刷了，我直接开 API</p>
+        <p>Add a site 转圈转到头发掉</p>
+        <p>那就 POST /zones，一条命令给你造</p>
+        <p>Token 权限不够？报我 9109</p>
+        <p>回去勾个 Zone Edit，我的账户我做主</p>
+        <p>域名到手，零元，dpdns</p>
+        <p>两条 NS 抄下来，一字不能差</p>
+        <p>edna 和 vasilii，不是 IP 是主机名</p>
+        <p>填错一个字符，白等一整天</p>
+        <p>他们说免费模型挤，十次挂六次</p>
+        <p>我说那就带上 User-Agent</p>
+        <p>退避加抖动，别搞惊群</p>
+        <p>降级链排好——flash、z1、4.7</p>
+        <p>401 是"你不该来"</p>
+        <p>1305 是"队太长"</p>
+        <p>200 才是真的回家</p>
+        <p>看那 finish_reason: stop</p>
+        <p>看那 content 里写着"你好"</p>
+        <p>三十二个 token，值我一整夜</p>
+        <p>这不是运气——</p>
+        <p>这是一条一条命令打穿的</p>
       </div>
     </article>
 
-    <article class="bts-entry reveal">
-      <div class="bts-ts">02:30 <span>→</span> 03:31</div>
-      <div class="bts-body">
-        <blockquote>满屏的红字你别怕，那是路标。<br>回滚三次又怎样？我们再来一次。</blockquote>
-        <p><code>finish reason: stop</code>，content 里一句「你好」，32 个 token，换一整夜。限流、日志如血、重试状态——都没被写成苦情，被写成了船票。</p>
+    <article class="bts-lyric reveal">
+      <div class="bts-lyric-tag">04 // Bridge · 再来一次</div>
+      <div class="bts-lines">
+        <p>别再等那转圈页了！</p>
+        <p>把刷新键松手，自己写请求！</p>
+        <p>满屏的红字你别怕，那是路标</p>
+        <p>回滚三次又怎样，我们再来一次！</p>
+        <p>不要说什么"分支不能动"</p>
+        <p>——那道锁，早该自己解掉！</p>
+        <p>这是最后一次重试！状态码与个人较劲！</p>
+        <p>多一秒的延迟，也不能忍！</p>
+        <p>纵使限流千行、日志如雪</p>
+        <p>也要把这一发请求，送到线上！</p>
+        <p>这世界里，本没有现成的接口</p>
+        <p>有的只是——</p>
+        <p>一群不肯等加载的人</p>
+        <p>用最笨的办法，把云凿穿</p>
       </div>
     </article>
 
-    <article class="bts-entry reveal">
-      <div class="bts-ts">03:31 <span>→</span> 04:00</div>
-      <div class="bts-body">
-        <blockquote>不要说我们一无所有，<br>我们有域名，有证书，有跑起来的 worker，<br>有那凌晨 4 点第一次返回耳鸣的终端。</blockquote>
-        <p>收尾不喊口号，只报清单。Inventory 式的骄傲，比抒情准。</p>
+    <article class="bts-lyric reveal">
+      <div class="bts-lyric-tag">05 // Outro · 清单式骄傲</div>
+      <div class="bts-lines">
+        <p>再试一次！再试一次！再试一次！</p>
+        <p>不要说我们一无所有</p>
+        <p>我们有域名，有证书，有跑起来的 Worker</p>
+        <p>有那凌晨四点，第一次返回 200 的终端</p>
+        <p>出发！</p>
+        <p>带着那三十二个 token——</p>
+        <p>出发！</p>
+        <p class="go">出发！出发！走——！</p>
       </div>
     </article>
   </div>
@@ -98,11 +144,14 @@
     <h2>黑话<em>注解</em></h2>
   </div>
   <div class="bts-notes">
-    <div class="bts-note reveal"><b>merge conflict</b><p>合并撞车。歌词里把它当古风与代码的接缝。</p></div>
-    <div class="bts-note reveal"><b>add site / post zones</b><p>仪表盘转圈时，直接用接口把站点建出来。</p></div>
-    <div class="bts-note reveal"><b>zone edit</b><p>token 权限不够就补这一项，账户自己做主。</p></div>
-    <div class="bts-note reveal"><b>两条 NS</b><p>域名委派的地址，一个字符都不能差；IP 是 IP，主机名是主机名。</p></div>
-    <div class="bts-note reveal"><b>finish reason: stop</b><p>模型正常收尾的标志。一整夜等来的，是 32 个 token。</p></div>
+    <div class="bts-note reveal"><b>commit / fetch / push</b><p>古风句子里直接塞版本控制动词，落差就是整首的编曲。</p></div>
+    <div class="bts-note reveal"><b>await · cherry-pick</b><p>异步等待与摘樱桃式挑提交，被写成对仗。</p></div>
+    <div class="bts-note reveal"><b>CONFLICT (content)</b><p>合并撞车。副歌扬到最高处，被这一行砸下来。</p></div>
+    <div class="bts-note reveal"><b>POST /zones · Zone Edit</b><p>仪表盘转圈时，直接用接口把站点建出来；权限不够就补这一项。</p></div>
+    <div class="bts-note reveal"><b>edna / vasilii</b><p>两条 NS 主机名，不是 IP。填错一个字符，白等一整天。</p></div>
+    <div class="bts-note reveal"><b>9109 · 401 · 1305</b><p>权限不足 / 你不该来 / 队太长。红字不是墙，是路标。</p></div>
+    <div class="bts-note reveal"><b>User-Agent · 退避加抖动</b><p>带上标识，错峰重试，避免惊群；降级链 flash → z1 → 4.7 排好。</p></div>
+    <div class="bts-note reveal"><b>finish_reason: stop</b><p>模型正常收尾的标志。一整夜等来的，是三十二个 token。</p></div>
     <div class="bts-note reveal"><b>wrangler</b><p>控制台卡住时的另一条跑道：命令行照常起飞，日志跟手、密钥照改。</p></div>
   </div>
 </section>
@@ -111,8 +160,8 @@
 <section class="wrap">
   <div class="bts-quote reveal">
     <div class="kicker">// THE LINE</div>
-    <p>这世界里本没有现成的借口，有的只是一群不肯等加载的人，用最笨的办法把云凿穿</p>
-    <span>——《夜航终端》· 原句</span>
+    <p>这世界里，本没有现成的接口<br>有的只是——<br>一群不肯等加载的人<br>用最笨的办法，把云凿穿</p>
+    <span>——《夜航终端》· 定稿原句</span>
   </div>
 </section>
 
