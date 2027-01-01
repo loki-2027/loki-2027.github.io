@@ -164,7 +164,9 @@ let score=0, best=+(localStorage.getItem('loki_express_best')||0)||0;
 let stationIdx=1, dwell=0, autoHold=false, holdReason='', lastDecel=0, warnT=0;
 let contextLost=false;
 /* 火警事件状态 */
-let fire=false, fireT=0, fireNext=25+Math.random()*30, fireTick=0;
+let fire=false, fireT=0, fireNext=90+Math.random()*90, fireTick=0;
+let fireCount=0;               // 本趟已触发次数
+const FIRE_MAX=1;             // 一趟旅程最多 1 次火警，杜绝「模拟救火」
 /* 广播去重：每个站/事件只播一次 */
 const paDone={};
 const handled = STATIONS.map(()=>false);
@@ -581,7 +583,8 @@ function step(dt){
   /* 🔥 火警事件：行驶中低概率随机触发 */
   if(!fire && running && !autoHold){
     fireNext-=dt;
-    if(fireNext<=0 && !CH?.on('nofoul')){
+    if(fireNext<=0 && fireCount<FIRE_MAX && !CH?.on('nofoul')){
+      fireCount++;
       fire=true;fireT=22;fireTick=0;
       scene.userData.smoke.forEach(s=>{s.visible=true;});
       document.getElementById('fireBar').hidden=false;
@@ -610,7 +613,7 @@ function step(dt){
 
 /* 🔥 处置火警 */
 function endFire(timeout){
-  fire=false;fireNext=25+Math.random()*35;
+  fire=false;fireNext=99999;   // 本趟已用完额度，不再复燃
   scene.userData.smoke.forEach(s=>{s.visible=false;});
   scene.userData.fireLight.intensity=0;
   document.getElementById('fireBar').hidden=true;
@@ -697,7 +700,7 @@ document.getElementById('start').onclick=()=>{
     PSD.forEach(m=>{m.position.x=m.userData.baseX;});
     handled.forEach((_,i)=>handled[i]=(i===0));
     /* 复位火警 / 广播 */
-    fire=false;fireT=0;fireNext=25+Math.random()*35;
+    fire=false;fireT=0;fireCount=0;fireNext=90+Math.random()*90;
     scene.userData.smoke?.forEach(s=>{s.visible=false;});
     if(scene.userData.fireLight)scene.userData.fireLight.intensity=0;
     document.getElementById('fireBar').hidden=true;
