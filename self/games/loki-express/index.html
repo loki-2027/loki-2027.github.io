@@ -352,12 +352,12 @@ function stopCheck(dt){
   if(!s)return;
   const gap=s.stop-d;
 
-  /* 停稳后：停站 1.8s + 保持停车（模拟 ATP 保压，不会自己溜车） */
+  /* 停稳/冲标后：停够时间一律解锁发车 + 推进站序（不再卡死） */
   if(handled[stationIdx]){
     if(autoHold){
       v=0;
       dwell-=dt;
-      if(dwell<=0 && holdReason==='dwell'){
+      if(dwell<=0){
         autoHold=false;holdReason='';
         if(stationIdx<STATIONS.length-1)stationIdx++;
         stat('车门关闭 · 发车');
