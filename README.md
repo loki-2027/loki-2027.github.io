@@ -19,7 +19,8 @@
 │     ├─ loki-jump/      🃏 诡计跳跃（Canvas 平台跳跃）
 │     └─ rune-match/     ᛚ 符文消消乐（三消）
 ├─ astra/              Astra 精选：外链卡 + 版权说明（只链不搬）
-├─ cat/  xiaoluo/      分区占位
+├─ cat/                  编程猫区占位
+├─ xiaoluo/             小罗 AI 跳转页 → https://aixiaoluo.dpdns.org
 ├─ auth/                 登录页 + OAuth 回调页
 ├─ supabase-profiles.sql profiles 表 + RLS + 新用户触发器
 ├─ supabase-vip.sql      VIP 特许名单建表 + 授予/撤销语句
