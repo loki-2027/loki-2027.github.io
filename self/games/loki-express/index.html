@@ -106,10 +106,10 @@
 <div id="overlay"><div class="box">
   <div class="brand" style="justify-content:center"><img src="../../../assets/loki-nav.svg" alt="Loki" height="40"></div>
   <h2>港铁机场快线 · 模拟驾驶</h2>
-  <p>Three.js 司机视角。香港 → 九龙 → 青衣 → 机场 → 博览馆，<br>按限速驾驶，在<b>黄色停车标</b>前稳稳对标停住。</p>
+  无阻力惯性，在<b>黄色停车标</b>前对标停住，屏蔽门随停站开闭，机场段天空有飞机进近。</p>
   <div class="keys">
     <kbd>W</kbd>/<kbd>↑</kbd> 牵引　<kbd>S</kbd>/<kbd>↓</kbd> 制动　<kbd>空格</kbd> 急刹<br>
-    <kbd>H</kbd> 鸣笛　·　松手＝惰行，会随阻力缓缓掉速<br>进站前自己制动，<b>停在黄标光带处</b>才算对标
+    <kbd>H</kbd> 鸣笛　·　<b>无阻力</b>：松手保持匀速，只有刹车才减速<br>进站前自己制动，<b>停在黄标光带处</b>才算对标
   </div>
   <div id="finalBox" hidden><div class="lbl" style="font-family:var(--mono);color:#7e93a8">本次得分</div><div id="final">0</div></div>
   <button class="btn btn-primary" id="start">▶ 发车</button>
@@ -140,7 +140,7 @@ let renderer,scene,camera,clock,raf;
 let running=false,finished=false;
 let d=0, v=0, throttle=0, brake=0;
 let score=0, best=+(localStorage.getItem('loki_express_best')||0)||0;
-let stationIdx=1, dwell=0, autoHold=false, holdReason='', lastDecel=0, warnT=0, rollRes=0;
+let stationIdx=1, dwell=0, autoHold=false, holdReason='', lastDecel=0, warnT=0;
 const handled = STATIONS.map(()=>false);
 handled[0]=true;   // 香港站为始发站，无需对标
 const CH = window.LokiCheats;
@@ -152,7 +152,8 @@ if(IS_TOUCH) document.body.classList.add('touch');
 /* ---------- 场景搭建 ---------- */
 function mat(hex,opts={}){return new THREE.MeshBasicMaterial({color:hex,...opts});}
 const C={rail:0x8fa9bd,sleeper:0x243b52,bed:0x101d2b,wall:0x14283d,top:0x0d1c2b,
-  lamp:0x38bdf8,lampWarm:0xffb454,glass:0x1a3a55,platform:0x1b3348,sign:0xffd76a,city:0x0a1726,win:0xffd76a};
+  lamp:0x38bdf8,lampWarm:0xffb454,glass:0x1a3a55,platform:0x1b3348,sign:0xffd76a,city:0x0a1726,win:0xffd76a,
+  psd:0x9fe4ff,psdFrame:0x1d4a68,plane:0xdceaf6,beacon:0xf87171};
 
 function box(w,h,l,color,x,y,z,parent=scene){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat(color));
@@ -178,7 +179,9 @@ function makeSign(text){
   return p;
 }
 
+const PSD=[];   // 屏蔽门门扇（随停站开闭）
 function buildWorld(){
+  PSD.length=0;
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x060f1a);
   scene.fog=new THREE.FogExp2(0x060f1a,0.0052);
@@ -239,10 +242,17 @@ function buildWorld(){
     const z=-s.d;
     box(4.6,1.1,86,C.platform,-5.2,.25,z);
     box(4.6,1.1,86,C.platform, 5.2,.25,z);
-    for(let k=-38;k<=38;k+=5.5){
-      box(.16,2.9,.3,C.glass,-3.05,2.3,z+k);
-      box(.16,2.9,.3,C.glass, 3.05,2.3,z+k);
+    /* 🚪 屏蔽门（PSD）：全封闭玻璃门，一组 16 扇，与车门前缘对齐 */
+    for(let k=-40;k<=40;k+=5){
+      for(const sx of [-3.15,3.15]){
+        box(.1,2.55,4.6,C.psdFrame,sx,1.55,z+k);
+        const door=box(.05,2.3,4.4,C.psd,sx+(sx<0?.07:-.07),1.6,z+k);
+        door.userData={left:sx<0,baseX:door.position.x};PSD.push(door);
+        box(.14,.09,4.6,C.lampWarm,sx+(sx<0?.1:-.1),2.95,z+k);   // 门头灯带
+      }
     }
+    box(.5,3.3,82,C.psdFrame,-3.55,1.9,z);                        // 端门立柱
+    box(.5,3.3,82,C.psdFrame, 3.55,1.9,z);
     for(let k=-32;k<=32;k+=16){
       box(.5,.5,3,C.lampWarm,-3.0,4.4,z+k);
       box(.5,.5,3,C.lampWarm, 3.0,4.4,z+k);
@@ -260,6 +270,32 @@ function buildWorld(){
     mark.position.set(0,5.9,pz);mark.scale.set(1.25,1.25,1);scene.add(mark);
     box(9.6,.1,.9,C.lampWarm,0,.05,pz);             // 地面对标光带
   });
+
+  /* --- ✈️ 机场站附近天空的飞机（近进 / 起飞） --- */
+  const planes=[];
+  const PZ=-2100;   // 机场站
+  const defs=[
+    {x:-62,y:26,z: 330,dx: 5.5,dy:-1.5,dz:-11,scale:1.5,land:true},   // 由东南进近
+    {x: 74,y:19,z:-420,dx:-6.0,dy:-0.8,dz:-13,scale:1.2,land:true},   // 由西侧进近
+    {x:-40,y:14,z:-260,dx: 8.0,dy: 2.6,dz:-16,scale:1.0,land:false}   // 起飞离场
+  ];
+  defs.forEach((cfg,i)=>{
+    const g=new THREE.Group();
+    const W=C.plane, D=0x7e93a8;
+    box(1,2.6,26,W,0,0,0,g);              // 机身
+    box(24,.5,7,W,0,.35,3,g);             // 主机翼
+    box(11,.36,3.6,W,0,.1,8,g);           // 平尾
+    box(.4,4.2,3.2,W,0,1.9,9.5,g);        // 垂尾
+    box(2.1,1.5,5,D,0,-1.1,3.5,g);        // 发动机
+    box(1.6,.5,4,D,-11,.2,3.6,g);         // 翼梢小翼左
+    box(1.6,.5,4,D, 11,.2,3.6,g);         // 翼梢小翼右
+    const bl=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),mat(C.beacon));
+    bl.position.set(0,1.5,0);g.add(bl);
+    g.scale.setScalar(cfg.scale);
+    scene.add(g);
+    planes.push({g,bl,cfg,t:Math.random()*60,baseY:cfg.y});
+  });
+  scene.userData.planes=planes;
 
   /* --- 金色 ᛚ 新年符文（窗外飘） --- */
   const runes=[];
@@ -367,14 +403,12 @@ function finish(){
 
 function step(dt){
   const lim=limitAt();
-  /* ---- 纵向力（单位 km/h 每秒）----
-     · 牵引只在按住时施力，松手=惰行，不再无脑掉速
-     · 滚动+空气阻力随速度平方增长，所以高速松手会明显掉速（真实）
-     · 低速时阻力趋近 0，不会自己溜停 */
-  const acc=30*throttle;
-  rollRes=0.02*v + 0.0045*v*v;          // 100km/h ≈ 65 /s，轻微下坡感
-  let dec=34*brake + (throttle?0:rollRes);
-  if(keys.emergency)dec=70;
+  /* ---- 纵向力（单位 km/h 每秒）· 编程猫式简化：无阻力 ----
+     · 按住 ▲ 匀速加速，松手就保持当前速度一直跑（不溜停、不掉速）
+     · 只有 ▼ 制动 / 空格急刹才减速，物理直觉跟编程猫作品一致 */
+  const acc=32*throttle;
+  let dec=36*brake;
+  if(keys.emergency)dec=72;
   const prevV=v;
   if(autoHold){ v=0; }
   else { v+=acc*dt; v-=dec*dt; v=Math.max(0,Math.min(148,v)); }
@@ -412,6 +446,36 @@ function step(dt){
   camera.position.set(0,2.5,cz);
   camera.lookAt(0,2.15,cz-45);
   scene.userData.runes.forEach(r=>{r.position.y+=r.userData.sp*dt;if(r.position.y>12)r.position.y=1;});
+
+  /* ✈️ 飞机循环：仅在机场站前后 ±900 单位可见 */
+  const nearAirport=Math.abs(d-2100)<900;
+  scene.userData.planes.forEach(p=>{
+    const c=p.cfg;
+    p.g.visible=nearAirport;
+    if(!nearAirport)return;
+    p.t+=dt;
+    /* 进近机：在机场站外侧绕一圈再复位；起飞机：持续爬升 */
+    let x=c.x+c.dx*p.t, y=c.baseY+c.dy*p.t, z=c.z+c.dz*p.t;
+    if(c.land){
+      const phase=(p.t%90)/90;                 // 90s 一个进近循环
+      x=c.x+c.dx*phase*70; y=c.baseY+c.dy*phase*70; z=c.z+c.dz*phase*70;
+      if(y<8)y=8;
+      if(phase>0.92){p.t=0;}
+    }
+    p.g.position.set(x,y,PZ+z);
+    p.g.rotation.z=-c.dx*0.035;
+    p.g.rotation.y=Math.atan2(-c.dx,-c.dz);
+    p.bl.visible=Math.floor(p.t*2.2)%2===0;    // 红色防撞灯闪
+  });
+
+  /* 🚪 屏蔽门：进站停稳自动开启，发车前关闭 */
+  const cur=STATIONS[stationIdx];
+  const wantOpen=!!(cur && handled[stationIdx] && autoHold && holdReason==='dwell' && Math.abs(cur.stop-d)<=WIN);
+  PSD.forEach((m,i)=>{
+    const left=m.userData.left;
+    const target=wantOpen?(left?-1.85:1.85):0;   // 每扇滑开 1.85 ≈ 半幅门宽
+    m.position.x+=(m.userData.baseX+target-m.position.x)*Math.min(1,dt*3.2);
+  });
 }
 
 function frame(){
@@ -452,7 +516,8 @@ document.getElementById('tHorn').addEventListener('mousedown',horn);
 /* ---------- 发车 / 重开 ---------- */
 document.getElementById('start').onclick=()=>{
   if(finished){
-    d=0;v=0;score=0;throttle=0;brake=0;stationIdx=1;dwell=0;autoHold=false;holdReason='';warnT=0;rollRes=0;
+    d=0;v=0;score=0;throttle=0;brake=0;stationIdx=1;dwell=0;autoHold=false;holdReason='';warnT=0;
+    PSD.forEach(m=>{m.position.x=m.userData.baseX;});
     handled.forEach((_,i)=>handled[i]=(i===0));
     keys.up=keys.down=keys.emergency=false;syncInput();
     finished=false;
