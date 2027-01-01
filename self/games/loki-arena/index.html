@@ -76,7 +76,7 @@
 <div class="panel back"><a href="../../index.html" class="btn btn-ghost" style="padding:8px 16px">← 自研区</a></div>
 
 <div id="overlay"><div class="box">
-  <div class="brand" style="justify-content:center"><span class="logo">ᛚ</span><b>LOKI</b></div>
+  <div class="brand" style="justify-content:center"><img src="../../../assets/loki-nav.svg" alt="Loki" height="40"></div>
   <h2>雨夜街区 · 枪战</h2>
   <p>霓虹雨巷被符文傀儡占据。第一人称视角，杀出血路，一波波撑下去。</p>
   <div class="keys">
@@ -351,7 +351,7 @@ function gameOver(){
   if(score>best){best=score;localStorage.setItem('loki_arena_best',best);}
   const ov=document.getElementById('overlay');ov.style.display='grid';
   ov.querySelector('.box').innerHTML=`
-    <div class="brand" style="justify-content:center"><span class="logo">ᛚ</span><b>LOKI</b></div>
+    <div class="brand" style="justify-content:center"><img src="../../../assets/loki-nav.svg" alt="Loki" height="40"></div>
     <h2>你倒在了雨里</h2>
     <p>撑到 <b>第 ${wave} 波</b><br>击杀得分 <b>${score}</b> · 历史最佳 <b style="color:#ffb454">${best}</b></p>
     <button class="btn btn-primary" onclick="location.reload()">↻ 再战一场</button>`;

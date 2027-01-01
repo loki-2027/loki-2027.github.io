@@ -16,7 +16,8 @@
 │     ├─ loki-arena/     🌧️ 雨夜街区（Three.js 第一视角）
 │     ├─ loki-jump/      🃏 诡计跳跃（Canvas 平台跳跃）
 │     └─ rune-match/     ᛚ 符文消消乐（三消）
-├─ astra/  cat/  xiaoluo/  其余三区占位
+├─ astra/              Astra 精选：外链卡 + 版权说明（只链不搬）
+├─ cat/  xiaoluo/      分区占位
 ├─ auth/                 登录页 + OAuth 回调页
 ├─ LICENSE               MITNC-1.0（MIT + NO CLAUDE）
 └─ .nojekyll             确保 GitHub Pages 不吞下划线目录
