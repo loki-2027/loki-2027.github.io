@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404 · 信号丢失 | Loki 罗奇游戏站</title>
+<meta name="description" content="这一帧不存在 — 回到 Loki 罗奇游戏站">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/loki-favicon.svg">
+<link rel="apple-touch-icon" href="assets/loki-favicon.svg">
+<style>
+  .nf-wrap{min-height:72vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 18px}
+  .nf-rune{font-size:clamp(64px,14vw,140px);line-height:1;color:var(--amber);
+    text-shadow:0 0 40px rgba(255,180,84,.45);animation:nfFloat 4s ease-in-out infinite}
+  .nf-code{font-family:var(--mono);font-size:.8rem;letter-spacing:6px;color:var(--sky);margin-top:18px}
+  .nf-title{font-size:clamp(1.6rem,6vw,3rem);font-weight:800;margin:10px 0 6px}
+  .nf-title .grad{background:linear-gradient(90deg,var(--amber),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .nf-desc{color:var(--txt);opacity:.78;max-width:440px;line-height:1.9;font-size:.94rem}
+  .nf-cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+  .nf-tip{font-family:var(--mono);font-size:.72rem;color:var(--txt);opacity:.45;margin-top:30px}
+  @keyframes nfFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+</style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="bg-grid"></div>
+<div class="bg-ruler"></div>
+<div id="rain" aria-hidden="true"></div>
+
+<nav>
+  <a class="brand" href="index.html"><img src="assets/loki-nav.svg" alt="Loki 罗奇游戏站" height="40"></a>
+  <div class="nav-links">
+    <a href="index.html#zones">分区</a>
+    <a href="behind-the-scenes.html">幕后</a>
+    <a href="self/index.html">自研区</a>
+    <a href="astra/index.html">Astra</a>
+    <a href="cat/index.html">编程猫</a>
+  </div>
+  <button class="btn-login" onclick="location.href='auth/login.html'">登录</button>
+</nav>
+
+<main class="nf-wrap">
+  <div class="nf-rune">ᛚ</div>
+  <div class="nf-code">ERR · 404 · SIGNAL LOST</div>
+  <h1 class="nf-title">这一帧<span class="grad">不存在</span></h1>
+  <p class="nf-desc">你要找的页面被诡计之神藏起来了，或者它从未被加载。<br>别慌，回枢纽站重新选一条路吧。</p>
+  <div class="nf-cta">
+    <a href="index.html" class="btn btn-primary">▶ 回到主页</a>
+    <a href="self/index.html" class="btn btn-ghost">进入自研区</a>
+  </div>
+  <div class="nf-tip">// 若你是从书签进来的，链接可能已随版本更新而迁移</div>
+</main>
+
+<script src="js/main.js"></script>
+</body>
+</html>
