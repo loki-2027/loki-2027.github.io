@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>符文消消乐 · Loki</title>
+<link rel="stylesheet" href="../../../css/style.css">
+<style>
+  .shell{max-width:520px;margin:0 auto}
+  .hudbar{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+  .hud-panel{text-align:center}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;background:var(--deep);padding:12px;border:1px solid var(--line);border-radius:var(--radius);position:relative}
+  .cell{aspect-ratio:1;display:grid;place-items:center;font-size:1.75rem;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line-soft);cursor:pointer;user-select:none;transition:transform .12s,border-color .12s,box-shadow .12s}
+  .cell:hover{border-color:var(--sky)}
+  .cell.sel{border-color:var(--sky);box-shadow:0 0 16px rgba(56,189,248,.55);transform:scale(1.06)}
+  .cell.pop{animation:pop .28s ease forwards}
+  @keyframes pop{50%{transform:scale(1.25);color:var(--amber)}100%{transform:scale(0);opacity:0}}
+  .cell.drop{animation:drop .28s ease}
+  @keyframes drop{from{transform:translateY(-24px);opacity:.4}to{transform:none;opacity:1}}
+  .combo{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:2.2rem;color:var(--amber);pointer-events:none;opacity:0}
+  .combo.show{animation:combo .7s ease}
+  @keyframes combo{0%{opacity:0;transform:scale(.6)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.3)}}
+  .btns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="bg-layer"></div><div class="bg-grid"></div><div class="bg-ruler"></div>
+<nav><div class="brand"><span class="logo">ᛚ</span><b>LOKI</b></div><div class="nav-links"><a href="../../../index.html">首页</a><a href="../../index.html">自研区</a></div><button class="btn-login" onclick="location.href='../../../auth/login.html'">登录</button></nav>
+
+<section class="wrap shell">
+  <div class="sec-head reveal"><div class="kicker">// PUZZLE</div><h2>ᛚ 符文<em>消消乐</em></h2></div>
+  <div class="hudbar">
+    <div class="hud-panel"><div class="lbl">SCORE</div><div class="val" id="score">0</div></div>
+    <div class="hud-panel"><div class="lbl">BEST</div><div class="val" id="best" style="color:var(--amber)">0</div></div>
+    <div class="hud-panel"><div class="lbl">MOVES</div><div class="val" id="moves">30</div></div>
+  </div>
+  <div id="board"><div class="combo" id="combo"></div></div>
+  <div class="btns">
+    <a href="javascript:newGame()" class="btn btn-ghost">↻ 重新开始</a>
+    <a href="../../index.html" class="btn btn-ghost">← 返回</a>
+  </div>
+  <p class="muted center" style="margin-top:14px;font-size:.82rem;font-family:var(--mono)">点两个相邻符文交换 · 三连同色消除 · 连击加倍</p>
+</section>
+
+<script>
+const N=8,runes=['ᚠ','ᚢ','ᚦ','ᚨ','ᚱ','ᚲ'];
+const boardEl=document.getElementById('board'),comboEl=document.getElementById('combo');
+let grid=[],sel=null,score=0,moves=30,lock=false;
+let best=+localStorage.getItem('loki_rune_best')||0;
+document.getElementById('best').textContent=best;
+const rnd=()=>runes[Math.floor(Math.random()*runes.length)];
+const cellEls=[];
+
+function newGame(){
+  score=0;moves=30;sel=null;lock=false;update();
+  grid=Array.from({length:N},()=>Array.from({length:N},rnd));
+  // 保证初始无三连
+  while(findMatches().size){grid=Array.from({length:N},()=>Array.from({length:N},rnd));}
+  build();
+}
+function build(){
+  boardEl.querySelectorAll('.cell').forEach(e=>e.remove());
+  cellEls.length=0;
+  for(let r=0;r<N;r++){cellEls[r]=[];for(let c=0;c<N;c++){
+    const d=document.createElement('div');d.className='cell';d.textContent=grid[r][c];
+    d.onclick=()=>click(r,c);boardEl.appendChild(d);cellEls[r][c]=d;
+  }}
+}
+function paint(){for(let r=0;r<N;r++)for(let c=0;c<N;c++){cellEls[r][c].textContent=grid[r][c];cellEls[r][c].classList.toggle('sel',sel&&sel.r===r&&sel.c===c);}}
+function update(){document.getElementById('score').textContent=score;document.getElementById('moves').textContent=moves;document.getElementById('best').textContent=best;}
+function click(r,c){
+  if(lock||moves<=0)return;
+  if(!sel){sel={r,c};paint();return;}
+  const adj=Math.abs(sel.r-r)+Math.abs(sel.c-c)===1;
+  if(adj){
+    lock=true;swap(sel.r,sel.c,r,c);paint();
+    if(findMatches().size){moves--;await_resolve(1);}
+    else{swap(sel.r,sel.c,r,c);paint();lock=false;}
+  }
+  sel=null;
+}
+function swap(r1,c1,r2,c2){[grid[r1][c1],grid[r2][c2]]=[grid[r2][c2],grid[r1][c1]];}
+function findMatches(){
+  const m=new Set();
+  for(let r=0;r<N;r++)for(let c=0;c<N-2;c++){const v=grid[r][c];if(v&&v===grid[r][c+1]&&v===grid[r][c+2]){m.add(r+','+c);m.add(r+','+(c+1));m.add(r+','+(c+2));}}
+  for(let c=0;c<N;c++)for(let r=0;r<N-2;r++){const v=grid[r][c];if(v&&v===grid[r+1][c]&&v===grid[r+2][c]){m.add(r+','+c);m.add((r+1)+','+c);m.add((r+2)+','+c);}}
+  return m;
+}
+function await_resolve(chain){
+  const m=findMatches();
+  if(!m.size){lock=false;update();if(moves<=0)gameOver();return;}
+  // 消除动画
+  m.forEach(k=>{const[r,c]=k.split(',').map(Number);cellEls[r][c].classList.add('pop');});
+  setTimeout(()=>{
+    m.forEach(k=>{const[r,c]=k.split(',').map(Number);grid[r][c]=null;});
+    score+=m.size*10*chain;update();drop();
+    if(chain>1)showCombo(chain);
+    setTimeout(()=>await_resolve(chain+1),260);
+  },280);
+}
+function drop(){
+  for(let c=0;c<N;c++){
+    let write=N-1;
+    for(let r=N-1;r>=0;r--)if(grid[r][c]){grid[write][c]=grid[r][c];if(write!==r)grid[r][c]=null;write--;}
+    for(let r=write;r>=0;r--){grid[r][c]=rnd();}
+  }
+  paint();
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)cellEls[r][c].classList.add('drop');
+  setTimeout(()=>{for(let r=0;r<N;r++)for(let c=0;c<N;c++)cellEls[r][c].classList.remove('drop');},300);
+}
+function showCombo(n){comboEl.textContent='连击 ×'+n;comboEl.classList.remove('show');void comboEl.offsetWidth;comboEl.classList.add('show');}
+function gameOver(){if(score>best){best=score;localStorage.setItem('loki_rune_best',best);}update();setTimeout(()=>alert('步数用尽！得分 '+score),250);}
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 本地/系统
+.DS_Store
+Thumbs.db
+*.log
+
+# 敏感配置（若未来用 .env）
+.env
+.env.local
+
+# 编辑器
+.vscode/
+.idea/

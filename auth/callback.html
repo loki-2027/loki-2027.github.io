@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>正在登入… · Loki</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="bg-layer"></div><div class="bg-grid"></div><div class="bg-ruler"></div>
+<div class="auth-wrap">
+  <div class="auth-box center">
+    <div class="brand" style="justify-content:center;margin-bottom:18px"><span class="logo">ᛚ</span><b>LOKI</b></div>
+    <h1><span class="grad">同步中…</span></h1>
+    <p class="muted" id="msg" style="margin-top:14px">正在与诡计之境建立连接</p>
+  </div>
+</div>
+<script src="../js/supabase.js"></script>
+<script>
+(async function(){
+  const msg=document.getElementById('msg');
+  try{
+    if(!window.LokiAuth||!window.LokiAuth.ready){msg.textContent='登录服务未配置。';return;}
+    const { data }=await window.LokiAuth.client.auth.getSessionFromUrl?.()||{};
+    msg.textContent='登录成功，正在跳转…';
+    setTimeout(()=>location.href='../index.html',1200);
+  }catch(e){
+    msg.textContent='登录回调异常，请重试。';
+    setTimeout(()=>location.href='login.html',2000);
+  }
+})();
+</script>
+</body>
+</html>

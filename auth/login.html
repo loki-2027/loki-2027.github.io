@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · Loki 罗奇游戏站</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+<div class="bg-layer"></div><div class="bg-grid"></div><div class="bg-ruler"></div>
+
+<div class="auth-wrap">
+  <div class="auth-box">
+    <div class="brand" style="justify-content:center;margin-bottom:14px"><span class="logo">ᛚ</span><b>LOKI</b></div>
+    <h1>登入<span class="grad">诡计之境</span></h1>
+    <div class="sub">登录后同步你的最高分与存档</div>
+
+    <button class="provider enabled" id="btn-github" onclick="ghLogin()">
+      <span class="p-ico">🐙</span>
+      <span class="p-name">GitHub<small>主入口 · 大陆最稳</small></span>
+      <span class="p-tag">可用</span>
+    </button>
+
+    <button class="provider locked" disabled>
+      <span class="p-ico">🪟</span>
+      <span class="p-name">Microsoft<small>推荐 Edge</small></span>
+      <span class="p-tag">即将开放</span>
+    </button>
+    <button class="provider locked" disabled>
+      <span class="p-ico">🔍</span>
+      <span class="p-name">Google<small>网络限制</small></span>
+      <span class="p-tag">暂不可用</span>
+    </button>
+    <button class="provider locked" disabled>
+      <span class="p-ico">🍎</span>
+      <span class="p-name">Apple<small>待开发者账号</small></span>
+      <span class="p-tag">即将开放</span>
+    </button>
+
+    <div class="auth-note">
+      // FFLS OAuth · 预留位<br>
+      未配置 Supabase 时，GitHub 按钮为演示态，不会跳转。<br>
+      <a href="../index.html" style="color:var(--cyan)">← 返回首页</a>
+    </div>
+  </div>
+</div>
+
+<script src="../js/supabase.js"></script>
+<script>
+function ghLogin(){
+  if(window.LokiAuth && window.LokiAuth.enabled && window.LokiAuth.ready){
+    window.LokiAuth.signInWithGitHub();
+  }else{
+    const t=document.createElement('div');
+    t.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#111a30;border:1px solid rgba(0,240,255,.4);color:#e6edff;padding:12px 22px;border-radius:12px;z-index:999;font-size:.9rem;box-shadow:0 0 24px rgba(0,240,255,.4)';
+    t.textContent='GitHub 登录待接入：先在 js/supabase.js 填好 Supabase URL 与 anon key';
+    document.body.appendChild(t);setTimeout(()=>t.remove(),4000);
+  }
+}
+</script>
+</body>
+</html>

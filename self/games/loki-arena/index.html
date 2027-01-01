@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雨夜街区 · 第一人称枪战 · Loki</title>
+<link rel="stylesheet" href="../../../css/style.css">
+<style>
+  /* 强制亮色文字：杜绝深底黑字 */
+  html,body{margin:0;height:100%;background:#060f1a;overflow:hidden;color:#dceaf6}
+  h1,h2,h3,h4,p,span,div{color:inherit}
+  #scene{position:fixed;inset:0;z-index:0}
+
+  /* 准星 */
+  #cross{position:fixed;left:50%;top:50%;z-index:5;transform:translate(-50%,-50%);pointer-events:none}
+  #cross::before,#cross::after{content:"";position:absolute;background:var(--sky);box-shadow:0 0 6px var(--sky)}
+  #cross::before{width:2px;height:18px;left:9px;top:0}
+  #cross::after{width:18px;height:2px;top:9px;left:0}
+  #cross .dot{position:absolute;left:7px;top:7px;width:4px;height:4px;background:var(--amber);border-radius:50%}
+
+  .hud{position:fixed;z-index:5;font-family:var(--mono);color:#dceaf6;pointer-events:none;text-shadow:0 0 8px rgba(6,15,26,.9)}
+  .hud-bl{bottom:22px;left:5vw}
+  .hud-br{bottom:22px;right:5vw;text-align:right}
+  .hud-tl{top:70px;left:5vw}
+  .hud .lbl{font-size:.68rem;color:#7e93a8;letter-spacing:2px}
+  .hud .val{font-size:1.7rem;color:#38bdf8}
+  .hud .val.amber{color:#ffb454}
+  .bar{width:200px;height:8px;border:1px solid rgba(56,189,248,.4);margin-top:6px;background:rgba(6,15,26,.6)}
+  .bar i{display:block;height:100%;background:#34d399;width:100%;transition:.2s}
+  #ammo{font-size:2.2rem;color:#38bdf8}
+  #ammo .sep{color:#7e93a8;font-size:1.2rem}
+  #ammo .reserve{font-size:1.1rem;color:#7e93a8}
+  #reload{color:#ffb454;font-size:.9rem;letter-spacing:2px;display:none}
+
+  /* 伤害飘字层 */
+  #dmg-layer{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+  .dmg{position:absolute;font-family:var(--mono);font-weight:700;font-size:1.2rem;color:#ffb454;text-shadow:0 0 8px rgba(255,180,84,.7);transform:translate(-50%,-50%);animation:floatUp .8s ease-out forwards}
+  .dmg.crit{color:#f87171;font-size:1.6rem}
+  @keyframes floatUp{0%{opacity:1;transform:translate(-50%,-50%) scale(.8)}100%{opacity:0;transform:translate(-50%,-160%) scale(1.1)}}
+
+  /* 受击红闪 */
+  #hurt{position:fixed;inset:0;z-index:4;pointer-events:none;box-shadow:inset 0 0 160px rgba(248,113,113,0);transition:box-shadow .1s}
+
+  .panel{position:fixed;z-index:6}
+  .back{top:70px;right:5vw}
+  #overlay{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(6,15,26,.82);backdrop-filter:blur(6px)}
+  .box{background:linear-gradient(180deg,#0d2137,#0a1826);border:1px solid rgba(56,189,248,.22);border-radius:4px;padding:36px 40px;max-width:400px;text-align:center;position:relative;color:#dceaf6}
+  .box::before,.box::after{content:"";position:absolute;width:16px;height:16px;border:1px solid #38bdf8;opacity:.6}
+  .box::before{top:10px;left:10px;border-right:none;border-bottom:none}.box::after{bottom:10px;right:10px;border-left:none;border-top:none}
+  .box h2{margin:12px 0;color:#dceaf6;font-size:1.7rem}
+  .box p{color:#7e93a8;font-size:.9rem;line-height:1.75;margin-bottom:22px}
+  .box p b{color:#38bdf8}
+  .keys{font-family:var(--mono);font-size:.78rem;color:#7e93a8;line-height:2;margin:18px 0}
+  .keys kbd{display:inline-block;padding:2px 8px;border:1px solid rgba(56,189,248,.4);border-radius:3px;color:#38bdf8;background:rgba(56,189,248,.08)}
+  #hint{position:fixed;z-index:6;bottom:64px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.8rem;color:#7e93a8;letter-spacing:1px;text-align:center}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="hurt"></div>
+<div id="cross"><span class="dot"></span></div>
+
+<div class="hud hud-tl"><div class="lbl">WAVE</div><div class="val amber" id="wave">1</div></div>
+<div class="hud hud-bl">
+  <div class="lbl">HP</div>
+  <div class="bar"><i id="hpbar"></i></div>
+  <div id="reload">— 换弹中 —</div>
+</div>
+<div class="hud hud-br">
+  <div class="lbl">AMMO</div>
+  <div id="ammo"><span id="mag">12</span><span class="sep">/</span><span class="reserve" id="reserve">∞</span></div>
+  <div class="lbl" style="margin-top:8px">SCORE</div><div class="val" id="score">0</div>
+</div>
+<div id="dmg-layer"></div>
+<div id="hint">点击画面锁定鼠标 · 左键射击 · R 换弹 · ESC 解锁</div>
+<div class="panel back"><a href="../../index.html" class="btn btn-ghost" style="padding:8px 16px">← 自研区</a></div>
+
+<div id="overlay"><div class="box">
+  <div class="brand" style="justify-content:center"><span class="logo">ᛚ</span><b>LOKI</b></div>
+  <h2>雨夜街区 · 枪战</h2>
+  <p>霓虹雨巷被符文傀儡占据。第一人称视角，杀出血路，一波波撑下去。</p>
+  <div class="keys">
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动　<kbd>鼠标</kbd> 瞄准<br>
+    <kbd>左键</kbd> 射击　<kbd>R</kbd> 换弹　<kbd>Shift</kbd> 冲刺
+  </div>
+  <button class="btn btn-primary" id="start">▶ 进入街区</button>
+</div></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* ============ 基础场景 ============ */
+let renderer,scene,camera,clock,raf,rain;
+let running=false,over=false;
+const keys={};
+let yaw=0,pitch=0;
+
+const player={pos:new THREE.Vector3(0,1.7,6),hp:100,speed:6.5};
+const MAG=12;let mag=MAG,reserve=Infinity,reloading=false;
+let wave=1,score=0,killsThisWave=0,enemiesPerWave=4;
+let best=+localStorage.getItem('loki_arena_best')||0;
+
+const enemies=[];
+const blockers=[]; // {minX,maxX,minZ,maxZ}
+const ARENA={minX:-14,maxX:14,minZ:-46,maxZ:10};
+
+document.getElementById('start').onclick=()=>{
+  document.getElementById('overlay').style.display='none';
+  if(!renderer)init();
+  lockPointer();
+  running=true;over=false;clock.start();
+};
+
+function lockPointer(){renderer.domElement.requestPointerLock();}
+
+function init(){
+  scene=new THREE.Scene();
+  scene.fog=new THREE.FogExp2(0x060f1a,0.022);
+  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,400);
+  camera.rotation.order='YXZ';
+
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  document.getElementById('scene').appendChild(renderer.domElement);
+
+  // 灯光
+  scene.add(new THREE.AmbientLight(0x2a4a6a,1.0));
+  const key=new THREE.DirectionalLight(0x38bdf8,.6);key.position.set(-20,40,-10);scene.add(key);
+  const muzzle=new THREE.PointLight(0xffb454,0,8);camera.add(muzzle);scene.add(camera);
+  window.__muzzle=muzzle;
+
+  // 湿沥青地面（低粗糙度模拟反光）
+  const ground=new THREE.Mesh(
+    new THREE.PlaneGeometry(120,120),
+    new THREE.MeshStandardMaterial({color:0x08131f,roughness:.25,metalness:.6})
+  );ground.rotation.x=-Math.PI/2;scene.add(ground);
+
+  // 两侧楼体
+  const neon=[0x38bdf8,0x34d399,0xffb454];
+  for(let i=0;i<40;i++){
+    const side=i%2?1:-1;const z=-i*6+8;const h=14+Math.random()*30;
+    const b=new THREE.Mesh(new THREE.BoxGeometry(8,h,5.5),
+      new THREE.MeshStandardMaterial({color:0x0a1a2b,roughness:.85,metalness:.25}));
+    const x=side*(18+Math.random()*3);
+    b.position.set(x,h/2,z);scene.add(b);
+    blockers.push({minX:x-4,maxX:x+4,minZ:z-2.75,maxZ:z+2.75});
+    const strip=new THREE.Mesh(new THREE.PlaneGeometry(.3,h*.7),new THREE.MeshBasicMaterial({color:neon[i%3]}));
+    strip.position.set(side*14,h*.5,z);strip.rotation.y=side>0?-Math.PI/2:Math.PI/2;scene.add(strip);
+  }
+  // 掩体（可躲可卡视野）
+  for(let i=0;i<10;i++){
+    const w=3+Math.random()*3,z=-4-i*5,x=(Math.random()-.5)*20;
+    const c=new THREE.Mesh(new THREE.BoxGeometry(w,1.4,1.4),
+      new THREE.MeshStandardMaterial({color:0x0d2137,roughness:.7,metalness:.4}));
+    c.position.set(x,.7,z);scene.add(c);
+    blockers.push({minX:x-w/2,maxX:x+w/2,minZ:z-.7,maxZ:z+.7});
+  }
+
+  // 枪模型（挂在相机上）
+  const gun=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.12,.18,.5),new THREE.MeshStandardMaterial({color:0x112b45,metalness:.7,roughness:.4}));
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.5,10),new THREE.MeshStandardMaterial({color:0x38bdf8,metalness:.9,roughness:.2}));
+  barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.4);
+  gun.add(body,barrel);gun.position.set(.28,-.26,-.55);camera.add(gun);
+  window.__gun=gun;
+
+  // 雨
+  const N=5000,g=new THREE.BufferGeometry(),a=new Float32Array(N*3);
+  for(let i=0;i<N;i++){a[i*3]=(Math.random()-.5)*90;a[i*3+1]=Math.random()*50;a[i*3+2]=(Math.random()-.5)*140;}
+  g.setAttribute('position',new THREE.BufferAttribute(a,3));
+  rain=new THREE.Points(g,new THREE.PointsMaterial({color:0x38bdf8,size:.06,transparent:true,opacity:.35}));scene.add(rain);
+
+  clock=new THREE.Clock();
+  bindEvents();
+  spawnWave();
+  loop();
+}
+
+/* ============ 输入 ============ */
+function bindEvents(){
+  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+  document.addEventListener('pointerlockchange',()=>{
+    const locked=document.pointerLockElement===renderer.domElement;
+    document.getElementById('hint').style.display=locked?'none':'block';
+  });
+  document.addEventListener('mousemove',e=>{
+    if(document.pointerLockElement!==renderer.domElement||!running)return;
+    yaw-=e.movementX*0.0022;pitch-=e.movementY*0.0022;
+    pitch=Math.max(-1.4,Math.min(1.4,pitch));
+  });
+  document.addEventListener('mousedown',e=>{if(e.button===0&&running&&document.pointerLockElement===renderer.domElement)shoot();});
+  addEventListener('keydown',e=>{
+    const k=e.key.toLowerCase();
+    if(k==='w')keys.f=1;if(k==='s')keys.b=1;if(k==='a')keys.l=1;if(k==='d')keys.r=1;if(k==='shift')keys.run=1;
+    if(k==='r')reload();
+  });
+  addEventListener('keyup',e=>{
+    const k=e.key.toLowerCase();
+    if(k==='w')keys.f=0;if(k==='s')keys.b=0;if(k==='a')keys.l=0;if(k==='d')keys.r=0;if(k==='shift')keys.run=0;
+  });
+}
+
+/* ============ 敌人 ============ */
+const enemyGeo=new THREE.BoxGeometry(.9,1.8,.6);
+function spawnWave(){
+  enemiesPerWave=4+wave*2;
+  killsThisWave=0;
+  for(let i=0;i<enemiesPerWave;i++)spawnEnemy();
+  document.getElementById('wave').textContent=wave;
+}
+function spawnEnemy(){
+  const g=new THREE.Group();
+  const hue=0x8b5cf6;
+  const body=new THREE.Mesh(enemyGeo,new THREE.MeshStandardMaterial({color:0x1a1030,roughness:.6,metalness:.3,emissive:0x2a1060,emissiveIntensity:.4}));
+  body.position.y=.9;
+  const eye=new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.05),new THREE.MeshBasicMaterial({color:0x38bdf8}));
+  eye.position.set(0,1.5,.32);
+  const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.22),new THREE.MeshBasicMaterial({color:0xffb454,wireframe:true}));
+  rune.position.set(0,2.25,0);
+  g.add(body,eye,rune);
+  const edge=Math.random()<.5?ARENA.minX+2:ARENA.maxX-2;
+  g.position.set(edge,0,ARENA.minZ+Math.random()*10);
+  const obj={group:g,body,hp:30+wave*8,maxHp:30+wave*8,rune,speed:2.2+Math.random()*.8+wave*.15,cd:0};
+  body.userData.enemy=obj;eye.userData.enemy=obj;rune.userData.enemy=obj;
+  scene.add(g);enemies.push(obj);
+}
+
+/* ============ 射击 ============ */
+const ray=new THREE.Raycaster();
+function shoot(){
+  if(reloading||mag<=0){if(mag<=0)reload();return;}
+  mag--;
+  // 后坐力 + 枪口闪光
+  window.__muzzle.intensity=3;
+  window.__gun.position.z=-.45;
+  setTimeout(()=>{window.__muzzle.intensity=0;window.__gun.position.z=-.55;},60);
+  pitch+=0.006; // 轻微上跳
+
+  ray.setFromCamera({x:0,y:0},camera);
+  const meshes=[];enemies.forEach(e=>meshes.push(e.body,e.group.children[1],e.rune));
+  const hits=ray.intersectObjects(meshes,false);
+  if(hits.length){
+    const obj=hits[0].object.userData.enemy;
+    if(obj){
+      const crit=hits[0].distance<12;
+      const dmg=crit?34:22;
+      obj.hp-=dmg;
+      spawnDmg(hits[0].point,dmg,crit);
+      obj.body.material.emissive=new THREE.Color(0xffffff);obj.body.material.emissiveIntensity=1;
+      setTimeout(()=>{if(obj.body)obj.body.material.emissive=new THREE.Color(0x2a1060),obj.body.material.emissiveIntensity=.4;},80);
+      if(obj.hp<=0)killEnemy(obj);
+    }
+  }
+  updateHUD();
+}
+function killEnemy(obj){
+  score+=10+wave*2;
+  scene.remove(obj.group);
+  const i=enemies.indexOf(obj);if(i>=0)enemies.splice(i,1);
+  killsThisWave++;
+  if(enemies.length===0){wave++;spawnWave();flashWave();}
+}
+function flashWave(){const w=document.getElementById('wave');w.style.transform='scale(1.5)';setTimeout(()=>w.style.transform='',220);}
+
+function reload(){
+  if(reloading||mag===MAG)return;
+  reloading=true;document.getElementById('reload').style.display='block';
+  setTimeout(()=>{mag=MAG;reloading=false;document.getElementById('reload').style.display='none';updateHUD();},1100);
+}
+
+/* ============ 伤害飘字 ============ */
+const dmgLayer=document.getElementById('dmg-layer');
+function spawnDmg(worldPos,val,crit){
+  const p=worldPos.clone().project(camera);
+  const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;
+  const d=document.createElement('div');d.className='dmg'+(crit?' crit':'');
+  d.textContent=val;d.style.left=x+'px';d.style.top=y+'px';
+  dmgLayer.appendChild(d);setTimeout(()=>d.remove(),800);
+}
+
+/* ============ 碰撞 ============ */
+function collide(pos,r){
+  for(const b of blockers){
+    if(pos.x>b.minX-r&&pos.x<b.maxX+r&&pos.z>b.minZ-r&&pos.z<b.maxZ+r){
+      // 推出到最近边
+      const dl=pos.x-(b.minX-r),dr=(b.maxX+r)-pos.x,db=pos.z-(b.minZ-r),dt=(b.maxZ+r)-pos.z;
+      const m=Math.min(dl,dr,db,dt);
+      if(m===dl)pos.x=b.minX-r;else if(m===dr)pos.x=b.maxX+r;
+      else if(m===db)pos.z=b.minZ-r;else pos.z=b.maxZ+r;
+    }
+  }
+  pos.x=Math.max(ARENA.minX,Math.min(ARENA.maxX,pos.x));
+  pos.z=Math.max(ARENA.minZ,Math.min(ARENA.maxZ,pos.z));
+}
+
+/* ============ 主循环 ============ */
+function loop(){
+  raf=requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),.05);
+  if(running&&!over){
+    // 移动
+    const sp=player.speed*(keys.run?1.7:1)*dt;
+    const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+    const rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const mv=new THREE.Vector3();
+    if(keys.f)mv.add(fwd);if(keys.b)mv.sub(fwd);
+    if(keys.r)mv.add(rgt);if(keys.l)mv.sub(rgt);
+    if(mv.lengthSq()){mv.normalize().multiplyScalar(sp);player.pos.x+=mv.x;player.pos.z+=mv.z;}
+    collide(player.pos,.55);
+
+    // 敌人移动 + 攻击
+    for(const e of enemies){
+      const dir=new THREE.Vector3().subVectors(player.pos,e.group.position);dir.y=0;
+      const dist=dir.length();dir.normalize();
+      e.group.position.x+=dir.x*e.speed*dt;e.group.position.z+=dir.z*e.speed*dt;
+      e.group.rotation.y=Math.atan2(dir.x,dir.z);
+      e.rune.rotation.y+=dt*2;
+      e.cd-=dt;
+      if(dist<2.2&&e.cd<=0){damagePlayer(8+wave);e.cd=1;}
+    }
+  }
+  // 相机
+  camera.position.copy(player.pos);
+  camera.rotation.set(pitch,yaw,0,'YXZ');
+  // 雨
+  const p=rain.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){let y=p.getY(i)-55*dt;if(y<0)y=50;p.setY(i,y);}p.needsUpdate=true;
+  rain.position.set(player.pos.x,0,player.pos.z);
+  renderer.render(scene,camera);
+}
+
+function damagePlayer(d){
+  player.hp=Math.max(0,player.hp-d);
+  const h=document.getElementById('hurt');
+  h.style.boxShadow='inset 0 0 160px rgba(248,113,113,.55)';
+  setTimeout(()=>h.style.boxShadow='inset 0 0 160px rgba(248,113,113,0)',120);
+  updateHUD();
+  if(player.hp<=0)gameOver();
+}
+
+function updateHUD(){
+  document.getElementById('hpbar').style.width=player.hp+'%';
+  document.getElementById('hpbar').style.background=player.hp<30?'#f87171':(player.hp<60?'#ffb454':'#34d399');
+  document.getElementById('mag').textContent=mag;
+  document.getElementById('score').textContent=score;
+}
+
+function gameOver(){
+  over=false;running=false;
+  document.exitPointerLock?.();
+  if(score>best){best=score;localStorage.setItem('loki_arena_best',best);}
+  const ov=document.getElementById('overlay');ov.style.display='grid';
+  ov.querySelector('.box').innerHTML=`
+    <div class="brand" style="justify-content:center"><span class="logo">ᛚ</span><b>LOKI</b></div>
+    <h2>你倒在了雨里</h2>
+    <p>撑到 <b>第 ${wave} 波</b><br>击杀得分 <b>${score}</b> · 历史最佳 <b style="color:#ffb454">${best}</b></p>
+    <button class="btn btn-primary" onclick="location.reload()">↻ 再战一场</button>`;
+}
+
+updateHUD();
+</script>
+</body>
+</html>
