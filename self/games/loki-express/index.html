@@ -302,9 +302,9 @@ function buildWorld(){
   /* --- ✈️ 机场站附近天空的飞机（近进 / 起飞） --- */
   const planes=[];
   const defs=[
-    {x:-62,y:26,z: 330,dx: 5.5,dy:-1.5,dz:-11,scale:1.5,land:true},   // 由东南进近
-    {x: 74,y:19,z:-420,dx:-6.0,dy:-0.8,dz:-13,scale:1.2,land:true},   // 由西侧进近
-    {x:-40,y:14,z:-260,dx: 8.0,dy: 2.6,dz:-16,scale:1.0,land:false}   // 起飞离场
+    {x:-34,y:15,z: 520,dx: 4.5,dy:-1.1,dz:-10,scale:2.0,land:true},   // 由东南进近（又大又近）
+    {x: 40,y:12,z:-500,dx:-5.0,dy:-0.6,dz:-12,scale:1.7,land:true},   // 由西侧进近
+    {x:-26,y:10,z:-320,dx: 6.5,dy: 2.2,dz:-14,scale:1.3,land:false}   // 起飞离场
   ];
   defs.forEach((cfg,i)=>{
     const g=new THREE.Group();
@@ -535,8 +535,8 @@ function step(dt){
   camera.lookAt(0,2.15,cz-45);
   scene.userData.runes.forEach(r=>{r.position.y+=r.userData.sp*dt;if(r.position.y>12)r.position.y=1;});
 
-  /* ✈️ 飞机循环：仅在机场站前后 ±900 单位可见 */
-  const nearAirport=Math.abs(d-2100)<900;
+  /* ✈️ 飞机循环：以机场站为中心 ±1700 单位可见（约青衣站后就能远远望见） */
+  const nearAirport=Math.abs(d-AIRPORT_D)<1700;
   scene.userData.planes.forEach(p=>{
     const c=p.cfg;
     p.g.visible=nearAirport;
