@@ -29,6 +29,10 @@
   }
   .signin.is-idle:hover{border-color:var(--line-soft);background:transparent}
   .providers{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  /* 未接入渠道：不使用任何厂商标识，改用中性字母标 */
+  .glyph{display:flex;flex:0 0 16px;width:16px;height:16px;align-items:center;
+    justify-content:center;font-family:var(--mono);font-size:.62rem;font-weight:700;
+    letter-spacing:0;border:1px solid currentColor;border-radius:2px;line-height:1}
 
   .auth-foot{margin-top:26px;text-align:center;font-family:var(--mono);
     font-size:.66rem;line-height:2.2;letter-spacing:.5px;color:var(--txt-dim)}
@@ -65,17 +69,12 @@
       </button>
 
       <button class="signin is-idle" type="button" aria-disabled="true" tabindex="-1">
-        <svg width="16" height="16" viewBox="0 0 23 23" aria-hidden="true">
-          <path fill="#F3F3F3" d="M0 0h11v11H0z"/><path fill="#EB3B00" d="M12 0h11v11H12z"/>
-          <path fill="#F3F3F3" d="M0 12h11v11H0z"/><path fill="#FFC83D" d="M12 12h11v11H12z"/>
-        </svg>
+        <span class="glyph" aria-hidden="true">M</span>
         通过 Microsoft 登录
       </button>
 
       <button class="signin is-idle" type="button" aria-disabled="true" tabindex="-1">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M16.37 12.5c-.02-2.2 1.8-3.25 1.88-3.3-1.02-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.79-3.32.79-.69 0-1.75-.77-2.88-.75-1.48.02-2.84.86-3.6 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.25 2.74 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.08 2.65-2.15.83-1.23 1.17-2.42 1.19-2.48-.03-.01-2.28-.88-2.3-3.5ZM14.2 5.9c.6-.74 1.01-1.76.9-2.78-.87.04-1.94.58-2.57 1.31-.56.65-1.05 1.7-.92 2.7.97.08 1.98-.49 2.59-1.23Z"/>
-        </svg>
+        <span class="glyph" aria-hidden="true">A</span>
         通过 Apple 登录
       </button>
     </div>
