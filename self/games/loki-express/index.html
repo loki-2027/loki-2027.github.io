@@ -301,10 +301,12 @@ function buildWorld(){
 
   /* --- ✈️ 机场站附近天空的飞机（近进 / 起飞） --- */
   const planes=[];
+  /* ⚠️ 飞机必须落在「雾能见范围」内（≈200 单位），否则会被 FogExp2 糊掉看不见。
+     所以 z 只放到 ±120~200、横向贴近轨道、放大加高，进机场一眼就望见。 */
   const defs=[
-    {x:-34,y:15,z: 520,dx: 4.5,dy:-1.1,dz:-10,scale:2.0,land:true},   // 由东南进近（又大又近）
-    {x: 40,y:12,z:-500,dx:-5.0,dy:-0.6,dz:-12,scale:1.7,land:true},   // 由西侧进近
-    {x:-26,y:10,z:-320,dx: 6.5,dy: 2.2,dz:-14,scale:1.3,land:false}   // 起飞离场
+    {x:-22,y:16,z: 190,dx: 3.2,dy:-0.9,dz:-6.5,scale:3.0,land:true},   // 由东南进近（又大又近）
+    {x: 26,y:13,z:-200,dx:-3.4,dy:-0.5,dz:-7.0,scale:2.6,land:true},   // 由西侧进近
+    {x:-18,y:11,z:-140,dx: 4.2,dy: 1.8,dz:-8.0,scale:2.1,land:false}   // 起飞离场
   ];
   defs.forEach((cfg,i)=>{
     const g=new THREE.Group();
@@ -537,6 +539,12 @@ function step(dt){
 
   /* ✈️ 飞机循环：以机场站为中心 ±1700 单位可见（约青衣站后就能远远望见） */
   const nearAirport=Math.abs(d-AIRPORT_D)<1700;
+  /* 🌫️ 关键：进机场段把浓雾拨淡，否则飞机会被 FogExp2 糊成背景色看不见。
+     用 smoothstep 在 ±1700→±600 之间平滑过渡，离开机场自动恢复浓雾。 */
+  if(scene.fog){
+    const tAir=Math.max(0,1-Math.abs(d-AIRPORT_D)/1700);   // 0(远)→1(机场)
+    scene.fog.density=0.0052-(0.0052-0.0016)*tAir;         // 机场段降到 0.0016，能见度≈600+
+  }
   scene.userData.planes.forEach(p=>{
     const c=p.cfg;
     p.g.visible=nearAirport;
