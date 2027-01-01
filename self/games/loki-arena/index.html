@@ -2,12 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>雨夜街区 · 第一人称枪战 · Loki</title>
 <link rel="stylesheet" href="../../../css/style.css">
 <style>
   /* 强制亮色文字：杜绝深底黑字 */
-  html,body{margin:0;height:100%;background:#060f1a;overflow:hidden;color:#dceaf6}
+  html,body{margin:0;height:100%;background:#060f1a;overflow:hidden;color:#dceaf6;
+    touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   h1,h2,h3,h4,p,span,div{color:inherit}
   #scene{position:fixed;inset:0;z-index:0}
 
@@ -63,6 +64,41 @@
   .keys{font-family:var(--mono);font-size:.78rem;color:#7e93a8;line-height:2;margin:18px 0}
   .keys kbd{display:inline-block;padding:2px 8px;border:1px solid rgba(56,189,248,.4);border-radius:3px;color:#38bdf8;background:rgba(56,189,248,.08)}
   #hint{position:fixed;z-index:6;bottom:64px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.8rem;color:#7e93a8;letter-spacing:1px;text-align:center}
+
+  /* ============ 触摸屏控件（仅粗指针设备显示） ============ */
+  .touch-ui{display:none}
+  body.touch .touch-ui{display:block}
+  .touch-ui{position:fixed;z-index:7;touch-action:none}
+  body.touch .t-btn{display:grid}
+  .t-btn{place-items:center;border-radius:50%;font-family:var(--mono);font-weight:700;
+    color:#dceaf6;background:rgba(13,33,55,.72);border:2px solid rgba(56,189,248,.55);
+    box-shadow:0 0 18px rgba(56,189,248,.18);touch-action:none;-webkit-user-select:none;user-select:none}
+  .t-btn.on{background:rgba(56,189,248,.4);box-shadow:0 0 26px rgba(56,189,248,.55)}
+  /* 左摇杆 */
+  #tJoy{left:5vw;bottom:15vh;width:132px;height:132px;border-radius:50%;
+    background:radial-gradient(circle,rgba(56,189,248,.06),rgba(6,15,26,.55));
+    border:2px solid rgba(56,189,248,.4);box-shadow:inset 0 0 30px rgba(56,189,248,.08);
+    touch-action:none}
+  #tJoy::before,#tJoy::after{content:"";position:absolute;background:rgba(56,189,248,.28)}
+  #tJoy::before{left:50%;top:8px;bottom:8px;width:1px;transform:translateX(-50%)}
+  #tJoy::after{top:50%;left:8px;right:8px;height:1px;transform:translateY(-50%)}
+  #tKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+    background:rgba(56,189,248,.35);border:2px solid var(--sky);box-shadow:0 0 20px rgba(56,189,248,.6);pointer-events:none}
+  /* 右侧按钮组 */
+  #tFire{right:6vw;bottom:14vh;width:96px;height:96px;font-size:1rem;letter-spacing:1px;
+    color:#060f1a;background:rgba(255,180,84,.82);border-color:#ffb454}
+  #tFire.on{background:#ffd76a;box-shadow:0 0 34px rgba(255,180,84,.8)}
+  #tReload{right:calc(6vw + 108px);bottom:15vh;width:62px;height:62px;font-size:.72rem;border-color:rgba(255,180,84,.6)}
+  #tSprint{right:calc(6vw + 12px);bottom:calc(14vh + 108px);width:62px;height:62px;font-size:.72rem}
+  /* 视角拖动提示 */
+  body.touch #hint{bottom:8px;font-size:.7rem;opacity:.75}
+  @media(max-height:520px){
+    #tJoy{bottom:10vh;width:110px;height:110px}
+    #tKnob{width:46px;height:46px;margin:-23px 0 0 -23px}
+    #tFire{bottom:9vh;width:82px;height:82px}
+    #tReload{bottom:10vh}
+    #tSprint{bottom:calc(9vh + 92px)}
+  }
 </style>
 <script src="../../../js/supabase.js"></script>
 </head>
@@ -86,6 +122,12 @@
 <div id="hint">点击画面锁定鼠标 · 左键射击 · R 换弹 · ESC 解锁</div>
 <div id="nyWave" aria-hidden="true"></div>
 <div class="panel back"><a href="../../index.html" class="btn btn-ghost" style="padding:8px 16px">← 自研区</a></div>
+
+<!-- 触摸屏控件：左摇杆移动 / 右侧拖动转视角 / 按住开火 -->
+<div id="tJoy" class="touch-ui"><div id="tKnob"></div></div>
+<div id="tFire" class="touch-ui t-btn">FIRE</div>
+<div id="tReload" class="touch-ui t-btn">R</div>
+<div id="tSprint" class="touch-ui t-btn">RUN</div>
 
 <div id="overlay"><div class="box">
   <div class="brand" style="justify-content:center"><img src="../../../assets/loki-nav.svg" alt="Loki" height="40"></div>
@@ -117,10 +159,14 @@ const enemies=[];
 const blockers=[]; // {minX,maxX,minZ,maxZ}
 const ARENA={minX:-14,maxX:14,minZ:-46,maxZ:10};
 
+/* 触摸设备判定：平板/手机启用虚拟控件，桌面保持鼠标锁定玩法 */
+const IS_TOUCH = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || navigator.maxTouchPoints>0;
+if(IS_TOUCH) document.body.classList.add('touch');
+
 document.getElementById('start').onclick=()=>{
   document.getElementById('overlay').style.display='none';
   if(!renderer)init();
-  lockPointer();
+  if(!IS_TOUCH) lockPointer();
   running=true;over=false;clock.start();
   flashWave();   // 新年彩蛋：开局亮出 2027 · WAVE 1
 };
@@ -212,6 +258,90 @@ function bindEvents(){
     const k=e.key.toLowerCase();
     if(k==='w')keys.f=0;if(k==='s')keys.b=0;if(k==='a')keys.l=0;if(k==='d')keys.r=0;if(k==='shift')keys.run=0;
   });
+  if(IS_TOUCH) bindTouch();
+}
+
+/* ============ 触摸屏输入 ============ */
+function bindTouch(){
+  const joy=document.getElementById('tJoy'),knob=document.getElementById('tKnob');
+  const R=joy.offsetWidth/2-28;
+  let joyId=null,cx=0,cy=0;
+
+  function joyStart(e){
+    const t=e.changedTouches[0];joyId=t.identifier;
+    const r=joy.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;
+    joyMove(e);
+  }
+  function joyMove(e){
+    for(const t of e.changedTouches){
+      if(t.identifier!==joyId)continue;
+      let dx=t.clientX-cx,dy=t.clientY-cy;
+      const d=Math.hypot(dx,dy);
+      if(d>R){dx=dx/d*R;dy=dy/d*R;}
+      knob.style.transform=`translate(${dx}px,${dy}px)`;
+      keys.jx=Math.max(-1,Math.min(1,dx/R));
+      keys.jy=Math.max(-1,Math.min(1,dy/R));
+    }
+    e.preventDefault();
+  }
+  function joyEnd(e){
+    for(const t of e.changedTouches)if(t.identifier===joyId){
+      joyId=null;keys.jx=0;keys.jy=0;knob.style.transform='';
+    }
+  }
+  joy.addEventListener('touchstart',joyStart,{passive:false});
+  joy.addEventListener('touchmove',joyMove,{passive:false});
+  joy.addEventListener('touchend',joyEnd);
+  joy.addEventListener('touchcancel',joyEnd);
+
+  // 视角：控件以外的区域任意拖动
+  let lookId=null,lx=0,ly=0;
+  const inUI=t=>t&&t.closest&&t.closest('.touch-ui,#overlay,.panel');
+  document.addEventListener('touchstart',e=>{
+    if(inUI(e.target))return;
+    const t=e.changedTouches[0];lookId=t.identifier;lx=t.clientX;ly=t.clientY;
+  },{passive:false});
+  document.addEventListener('touchmove',e=>{
+    if(lookId===null)return;
+    for(const t of e.changedTouches){
+      if(t.identifier!==lookId)continue;
+      if(running){yaw-=(t.clientX-lx)*0.0035;pitch-=(t.clientY-ly)*0.0035;
+        pitch=Math.max(-1.4,Math.min(1.4,pitch));}
+      lx=t.clientX;ly=t.clientY;
+    }
+    e.preventDefault();
+  },{passive:false});
+  const lookEnd=e=>{for(const t of e.changedTouches)if(t.identifier===lookId)lookId=null;};
+  document.addEventListener('touchend',lookEnd);
+  document.addEventListener('touchcancel',lookEnd);
+
+  // 开火：按住连发
+  const fire=document.getElementById('tFire');let fireTimer=null;
+  fire.addEventListener('touchstart',e=>{
+    e.preventDefault();fire.classList.add('on');
+    if(fireTimer)clearInterval(fireTimer);
+    shoot();fireTimer=setInterval(()=>{if(running&&!over)shoot();},170);
+  },{passive:false});
+  const stopFire=()=>{fire.classList.remove('on');if(fireTimer){clearInterval(fireTimer);fireTimer=null;}};
+  fire.addEventListener('touchend',stopFire);
+  fire.addEventListener('touchcancel',stopFire);
+
+  // 换弹
+  const rel=document.getElementById('tReload');
+  rel.addEventListener('touchstart',e=>{e.preventDefault();rel.classList.add('on');reload();},{passive:false});
+  rel.addEventListener('touchend',()=>rel.classList.remove('on'));
+  rel.addEventListener('touchcancel',()=>rel.classList.remove('on'));
+
+  // 冲刺：按住
+  const run=document.getElementById('tSprint');
+  run.addEventListener('touchstart',e=>{e.preventDefault();keys.run=1;run.classList.add('on');},{passive:false});
+  const runOff=()=>{keys.run=0;run.classList.remove('on');};
+  run.addEventListener('touchend',runOff);
+  run.addEventListener('touchcancel',runOff);
+
+  document.getElementById('hint').textContent='左摇杆移动 · 右侧拖动瞄准 · 按住 FIRE 连发 · RUN 冲刺';
+  const kb=document.querySelector('.box .keys');
+  if(kb)kb.innerHTML='左摇杆 <b>移动</b>　右侧拖动 <b>瞄准</b><br>按住 <b>FIRE</b> 连发　<b>R</b> 换弹　<b>RUN</b> 冲刺';
 }
 
 /* ============ 敌人 ============ */
@@ -324,7 +454,13 @@ function loop(){
     const mv=new THREE.Vector3();
     if(keys.f)mv.add(fwd);if(keys.b)mv.sub(fwd);
     if(keys.r)mv.add(rgt);if(keys.l)mv.sub(rgt);
-    if(mv.lengthSq()){mv.normalize().multiplyScalar(sp);player.pos.x+=mv.x;player.pos.z+=mv.z;}
+    const jx=keys.jx||0,jy=keys.jy||0;
+    let amp=1;
+    if(jx||jy){
+      mv.addScaledVector(rgt,jx);mv.addScaledVector(fwd,-jy);
+      if(!(keys.f||keys.b||keys.l||keys.r))amp=Math.min(1,Math.hypot(jx,jy));
+    }
+    if(mv.lengthSq()){mv.normalize().multiplyScalar(sp*amp);player.pos.x+=mv.x;player.pos.z+=mv.z;}
     collide(player.pos,.55);
 
     // 敌人移动 + 攻击

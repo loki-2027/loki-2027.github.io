@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>符文消消乐 · Loki</title>
 <link rel="stylesheet" href="../../../css/style.css">
 <style>
@@ -13,11 +13,12 @@
   .hud-panel .lbl{font-family:var(--mono);font-size:.62rem;letter-spacing:2px;color:var(--txt-dim)}
   .hud-panel .val{font-family:var(--mono);font-size:1.5rem;font-weight:700;color:var(--txt);margin-top:2px}
   .board-wrap{position:relative;background:var(--deep);padding:14px;border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 0 40px rgba(56,189,248,.08)}
-  #board{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;position:relative}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;position:relative;touch-action:none}
   .cell{aspect-ratio:1;display:grid;place-items:center;font-size:1.9rem;line-height:1;border-radius:calc(var(--radius) - 2px);
         background:linear-gradient(160deg,var(--panel),var(--deep));border:1px solid var(--line-soft);cursor:pointer;user-select:none;
+        -webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;
         transition:transform .12s,border-color .12s,box-shadow .12s;will-change:transform}
-  .cell:hover{border-color:var(--sky)}
+  @media(hover:hover){.cell:hover{border-color:var(--sky)}}
   .cell.sel{border-color:var(--sky);box-shadow:0 0 18px rgba(56,189,248,.6);transform:scale(1.08);z-index:2}
   .cell.hint{animation:hintp 1s ease infinite}
   @keyframes hintp{50%{box-shadow:0 0 16px rgba(255,180,84,.7);border-color:var(--amber)}}
@@ -39,6 +40,7 @@
     100%{opacity:0;transform:translate(-50%,-200%) scale(.8) rotate(90deg)}}
   @media(prefers-reduced-motion:reduce){.ny-rune{display:none}}
   .btns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+  .btns .btn{min-height:46px;display:inline-flex;align-items:center;touch-action:manipulation}
   .overlay{position:fixed;inset:0;background:rgba(6,15,26,.82);backdrop-filter:blur(6px);display:none;place-items:center;z-index:50}
   .overlay.show{display:grid}
   .modal{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:32px 40px;text-align:center;max-width:340px;box-shadow:0 0 60px rgba(56,189,248,.2)}
@@ -69,7 +71,7 @@
     <a href="javascript:showHint()" class="btn btn-ghost">✨ 提示</a>
     <a href="../../index.html" class="btn btn-ghost">← 返回</a>
   </div>
-  <p class="muted center" style="margin-top:14px;font-size:.82rem;font-family:var(--mono)">点选两个相邻符文交换 · 三连同色消除 · 连击得分倍增</p>
+  <p class="muted center" style="margin-top:14px;font-size:.82rem;font-family:var(--mono)">点选 / 滑动相邻符文交换 · 三连同色消除 · 连击得分倍增</p>
 </section>
 
 <div class="overlay" id="overlay">
@@ -95,6 +97,7 @@ const $=id=>document.getElementById(id);
 window.LokiScores?.init('rune',v=>{best=Math.max(best,v);update();});
 const rnd=()=>Math.floor(Math.random()*RUNES.length);
 const cellEls=[];
+let suppressClick=false;   // 滑动交换后抑制合成 click
 
 function newGame(){
   score=0;moves=30;sel=null;lock=false;busy=false;hintPair=null;
@@ -108,7 +111,9 @@ function build(){
   cellEls.length=0;
   for(let r=0;r<N;r++){cellEls[r]=[];for(let c=0;c<N;c++){
     const d=document.createElement('div');d.className='cell';
-    d.onclick=()=>click(r,c);boardEl.appendChild(d);cellEls[r][c]=d;
+    d.dataset.r=r;d.dataset.c=c;
+    d.onclick=()=>{if(!suppressClick)click(r,c);};
+    boardEl.appendChild(d);cellEls[r][c]=d;
   }}
   paint();
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)cellEls[r][c].classList.add('spawn');
@@ -216,6 +221,29 @@ function findHint(){
   }
   return null;
 }
+/* ============ 触摸屏：滑动交换 ============ */
+let swipeStart=null;
+boardEl.addEventListener('touchstart',e=>{
+  const t=e.changedTouches[0],el=document.elementFromPoint(t.clientX,t.clientY);
+  if(!el||!el.classList.contains('cell'))return;
+  swipeStart={r:+el.dataset.r,c:+el.dataset.c,x:t.clientX,y:t.clientY};
+},{passive:true});
+boardEl.addEventListener('touchmove',e=>{if(swipeStart)e.preventDefault();},{passive:false});
+boardEl.addEventListener('touchend',e=>{
+  if(!swipeStart||e.changedTouches.length===0)return;
+  const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
+  const s=swipeStart;swipeStart=null;
+  if(Math.hypot(dx,dy)<18)return;   // 轻点交给 click
+  e.preventDefault();
+  const dr=Math.abs(dy)>Math.abs(dx)?(dy>0?1:-1):0;
+  const dc=dr===0?(dx>0?1:-1):0;
+  const er=s.r+dr,ec=s.c+dc;
+  if(er<0||er>=N||ec<0||ec>=N)return;
+  suppressClick=true;
+  click(s.r,s.c);click(er,ec);
+  setTimeout(()=>suppressClick=false,350);
+},{passive:false});
+
 function showHint(){clearHint();hintPair=findHint();paint();if(hintPair)setTimeout(clearHint,2500);}
 function clearHint(){hintPair=null;paint();}
 async function reshuffle(){
