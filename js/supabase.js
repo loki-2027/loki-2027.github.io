@@ -53,6 +53,7 @@
     document.dispatchEvent(new CustomEvent('loki:auth',{detail:LokiAuth.user}));
     syncButton(LokiAuth.user);
     if(u) syncProfile(u);   // 静默同步，失败不影响登录
+    checkVip(LokiAuth.user);
   }
 
   // 顶部登录按钮：路径用绝对路径，子页面也能正确跳转
@@ -61,6 +62,30 @@
     if(!btn) return;
     btn.textContent = user ? ('👤 '+user.name) : '登录';
     btn.onclick = user ? signOut : ()=>location.href='/auth/login.html';
+  }
+
+  /* ============================================================
+     VIP 资格：管理员在 vip_grants 表里特许，前端只读、不可自授
+     表由 supabase-vip.sql 建立；无 insert/update 策略 → 客户端改不了
+     ============================================================ */
+  const LokiVip = { enabled:false, user:null };
+  window.LokiVip = LokiVip;
+
+  async function checkVip(u){
+    const prev = LokiVip.enabled;
+    LokiVip.user = u;
+    LokiVip.enabled = false;
+    if(u && LokiAuth.ready){
+      try{
+        const { data, error } = await LokiAuth.client
+          .from('vip_grants').select('user_id,note')
+          .eq('user_id', u.id).maybeSingle();
+        LokiVip.enabled = !error && !!data;
+        LokiVip.note = data?.note || '';
+      }catch(e){ /* 表未建 / 网络问题：降级为非 VIP */ }
+    }
+    if(prev !== LokiVip.enabled || u)
+      document.dispatchEvent(new CustomEvent('loki:vip',{detail:{enabled:LokiVip.enabled}}));
   }
 
   // 静默 upsert profile（profiles 表由 supabase-profiles.sql 建立）

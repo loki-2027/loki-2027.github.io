@@ -101,6 +101,7 @@
   }
 </style>
 <script src="../../../js/supabase.js"></script>
+<script src="../../../js/vip.js"></script>
 </head>
 <body>
 <div id="scene"></div>
@@ -372,8 +373,9 @@ function spawnEnemy(){
 /* ============ 射击 ============ */
 const ray=new THREE.Raycaster();
 function shoot(){
+  const C=window.LokiCheats;
   if(reloading||mag<=0){if(mag<=0)reload();return;}
-  mag--;
+  if(!(C&&C.on('ammo')))mag--;
   // 后坐力 + 枪口闪光
   window.__muzzle.intensity=3;
   window.__gun.position.z=-.45;
@@ -382,12 +384,26 @@ function shoot(){
 
   ray.setFromCamera({x:0,y:0},camera);
   const meshes=[];enemies.forEach(e=>meshes.push(e.body,e.group.children[1],e.rune));
-  const hits=ray.intersectObjects(meshes,false);
+  let hits=ray.intersectObjects(meshes,false);
+  // VIP 外挂：自动瞄准（准星未命中时锁定视野内最近的敌人）
+  if(!hits.length && C && C.on('aim')){
+    let pick=null,best=.45;
+    for(const e of enemies){
+      const v=e.body.getWorldPosition(new THREE.Vector3()).project(camera);
+      if(v.z>1||v.z<-1)continue;
+      const s=1-(Math.abs(v.x)+Math.abs(v.y));
+      if(s>best){best=s;pick=e;}
+    }
+    if(pick){
+      const pt=pick.body.getWorldPosition(new THREE.Vector3());
+      hits=[{object:pick.body,point:pt,distance:camera.position.distanceTo(pt)}];
+    }
+  }
   if(hits.length){
     const obj=hits[0].object.userData.enemy;
     if(obj){
       const crit=hits[0].distance<12;
-      const dmg=crit?34:22;
+      const dmg=(crit?34:22)*((C&&C.on('dmg'))?2:1);
       obj.hp-=dmg;
       spawnDmg(hits[0].point,dmg,crit);
       obj.body.material.emissive=new THREE.Color(0xffffff);obj.body.material.emissiveIntensity=1;
@@ -485,6 +501,7 @@ function loop(){
 }
 
 function damagePlayer(d){
+  if(window.LokiCheats?.on('god'))return;   // VIP 外挂：无敌
   player.hp=Math.max(0,player.hp-d);
   const h=document.getElementById('hurt');
   h.style.boxShadow='inset 0 0 160px rgba(248,113,113,.55)';

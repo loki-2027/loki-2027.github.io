@@ -10,7 +10,8 @@
 ├─ index.html            首页（2027 新年 HUD 面板 + 四区 + 精选游戏）
 ├─ css/style.css         Avionics / Cockpit HUD 主题：深海军蓝 / 天空蓝 / 琥珀金
 ├─ js/main.js            雨丝 · ᛚ 符文烟花 · 滚动渐显 · 导航高亮 · 登录态
-├─ js/supabase.js        Supabase Auth + LokiScores 最高分云同步
+├─ js/supabase.js        Supabase Auth + LokiScores 最高分云同步 + VIP 资格判定
+├─ js/vip.js             VIP 官方外挂面板与开关
 ├─ self/                 自研区
 │  └─ games/
 │     ├─ loki-arena/     🌧️ 雨夜街区（Three.js 第一视角）
@@ -20,6 +21,7 @@
 ├─ cat/  xiaoluo/      分区占位
 ├─ auth/                 登录页 + OAuth 回调页
 ├─ supabase-profiles.sql profiles 表 + RLS + 新用户触发器
+├─ supabase-vip.sql      VIP 特许名单建表 + 授予/撤销语句
 ├─ LICENSE               MITNC-1.0（MIT + NO CLAUDE）
 └─ .nojekyll             确保 GitHub Pages 不吞下划线目录
 ```
@@ -45,6 +47,19 @@ python3 -m http.server 8000
 
 ## 最高分云同步
 三款游戏结算时 `LokiScores.save()` 写本地并尽力写 `profiles` 的 `jump_best` / `rune_best` / `arena_best`；登录后进游戏页自动把本地与云端取 max 合并。未登录 / 离线 / RLS 拦截一律静默降级为纯本地。
+
+## VIP · 官方外挂
+管理员在 Supabase 执行 `supabase-vip.sql` 建 `vip_grants` 表后，用文件底部的语句按用户名或 user_id 授予/撤销。表开启 RLS 且**只有 SELECT 策略**，前端只读得到「自己是不是 VIP」，无法自授、不泄露名单。
+
+特许用户登录后：导航栏出现 `⚡ VIP` 徽章、首页展开特权区、游戏内出现可折叠外挂面板（数字键 1~4 快捷切换，开关存本机 localStorage）。
+
+| 游戏 | 官方外挂 |
+|---|---|
+| 雨夜街区 | 无敌模式 / 无限弹药 / 双倍伤害 / 自动瞄准 |
+| 诡计跳跃 | 低重力 / 不坠落 / 分数 ×2 |
+| 符文消消乐 | 无限步数 / 连击 ×2 / 常驻提示 |
+
+⚠️ 外挂成绩照常写入最高分云同步，属官方许可玩法，不视为作弊封禁对象。
 
 ## 触摸屏适配
 粗指针设备（平板/手机）自动启用虚拟控件，桌面键鼠玩法不变：

@@ -24,6 +24,7 @@
   .t-key.on{background:rgba(56,189,248,.38);box-shadow:0 0 26px rgba(56,189,248,.5)}
 </style>
 <script src="../../../js/supabase.js"></script>
+<script src="../../../js/vip.js"></script>
 </head>
 <body>
 <div class="bg-layer"></div><div class="bg-grid"></div>
@@ -63,7 +64,8 @@ function loop(){
   if(!gameOver){
     if(keys.left)player.x-=player.speed;
     if(keys.right)player.x+=player.speed;
-    player.vy+=0.5;player.y+=player.vy;
+    player.vy+=window.LokiCheats?.on('soft')?0.28:0.5;   // VIP 外挂：低重力
+    player.y+=player.vy;
     // 边界环绕
     if(player.x<-player.w)player.x=W;if(player.x>W)player.x=-player.w;
     player.onGround=false;
@@ -74,7 +76,7 @@ function loop(){
     }
     // 相机跟随上升
     if(player.y<H/2){camY+=H/2-player.y;player.y=H/2;}
-    score=Math.max(score,Math.floor(-camY/10));
+    score=Math.max(score,Math.floor(-camY/10)*(window.LokiCheats?.on('boost')?2:1));
     // 生成更高平台
     const top=Math.min(...plats.map(p=>p.y));
     if(top>camY-40)plats.push(makePlat(top-90));
@@ -100,7 +102,12 @@ function loop(){
 function jump(){if(!gameOver){if(player.onGround)player.vy=player.jump;}}
 function end(){gameOver=true;if(score>best){best=score;document.getElementById('best').textContent=best;window.LokiScores?.save('jump',best);}}
 // 掉出屏幕判定（在 loop 里补）
-setInterval(()=>{if(!gameOver&&player.y-camY>H+40)end();},60);
+setInterval(()=>{
+  if(!gameOver&&player.y-camY>H+40){
+    if(window.LokiCheats?.on('safe')){player.y=camY+H/2;player.vy=player.jump;} // VIP 外挂：不坠落
+    else end();
+  }
+},60);
 
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;if(e.code==='Space'){e.preventDefault();gameOver?reset():jump();}});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;});

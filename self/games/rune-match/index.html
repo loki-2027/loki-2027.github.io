@@ -49,6 +49,7 @@
   .modal p{color:var(--txt-dim);font-size:.9rem;margin-bottom:20px}
 </style>
 <script src="../../../js/supabase.js"></script>
+<script src="../../../js/vip.js"></script>
 </head>
 <body>
 <div class="bg-layer"></div><div class="bg-grid"></div><div class="bg-ruler"></div>
@@ -131,7 +132,13 @@ function paint(){
 function update(){
   $('score').textContent=score;$('moves').textContent=moves;
   $('best').textContent=best;$('comboN').textContent='×'+curCombo;
+  // VIP 外挂：常驻提示
+  if(window.LokiCheats?.on('hint')){hintPair=findHint();if(cellEls.length)paint();}
 }
+window.LokiCheats?.subscribe(()=>{
+  if(window.LokiCheats.on('hint')){hintPair=findHint();if(cellEls.length)paint();}
+  else clearHint();
+});
 let curCombo=1;
 
 function click(r,c){
@@ -149,7 +156,8 @@ async function trySwap(a,b){
   if(!m.size){
     swap(a.r,a.c,b.r,b.c);paint();busy=false;return;
   }
-  moves--;curCombo=1;
+  if(!window.LokiCheats?.on('moves'))moves--;   // VIP 外挂：无限步数
+  curCombo=1;
   await resolve(m);
   curCombo=1;update();busy=false;
   if(moves<=0)gameOver();
@@ -173,7 +181,7 @@ async function resolve(first){
     await sleep(300);
     let gained=0;
     m.forEach(k=>{const[r,c]=k.split(',').map(Number);grid[r][c]=null;gained++;});
-    const add=gained*10*curCombo;
+    const add=gained*10*curCombo*(window.LokiCheats?.on('combo')?2:1);
     score+=add;update();
     if(curCombo>1)showCombo(curCombo);
     drop();await sleep(320);
