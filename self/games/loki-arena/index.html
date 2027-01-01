@@ -18,6 +18,16 @@
   #cross::after{width:18px;height:2px;top:9px;left:0}
   #cross .dot{position:absolute;left:7px;top:7px;width:4px;height:4px;background:var(--amber);border-radius:50%}
 
+  /* 新年彩蛋：波次横幅 */
+  #nyWave{position:fixed;top:17%;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;
+    font-family:var(--mono);font-size:clamp(1.1rem,3vw,1.8rem);font-weight:700;letter-spacing:4px;
+    color:#ffd76a;text-shadow:0 0 22px rgba(255,180,84,.9);opacity:0;white-space:nowrap}
+  #nyWave.show{animation:nyWaveIn 1.5s ease}
+  @keyframes nyWaveIn{0%{opacity:0;transform:translateX(-50%) translateY(14px)}
+    20%{opacity:1;transform:translateX(-50%) translateY(0)}
+    70%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-14px)}}
+  @media(prefers-reduced-motion:reduce){#nyWave{display:none}}
+
   .hud{position:fixed;z-index:5;font-family:var(--mono);color:#dceaf6;pointer-events:none;text-shadow:0 0 8px rgba(6,15,26,.9)}
   .hud-bl{bottom:22px;left:5vw}
   .hud-br{bottom:22px;right:5vw;text-align:right}
@@ -61,7 +71,7 @@
 <div id="hurt"></div>
 <div id="cross"><span class="dot"></span></div>
 
-<div class="hud hud-tl"><div class="lbl">WAVE</div><div class="val amber" id="wave">1</div></div>
+<div class="hud hud-tl"><div class="lbl">WAVE · 2027</div><div class="val amber" id="wave">1</div></div>
 <div class="hud hud-bl">
   <div class="lbl">HP</div>
   <div class="bar"><i id="hpbar"></i></div>
@@ -74,6 +84,7 @@
 </div>
 <div id="dmg-layer"></div>
 <div id="hint">点击画面锁定鼠标 · 左键射击 · R 换弹 · ESC 解锁</div>
+<div id="nyWave" aria-hidden="true"></div>
 <div class="panel back"><a href="../../index.html" class="btn btn-ghost" style="padding:8px 16px">← 自研区</a></div>
 
 <div id="overlay"><div class="box">
@@ -111,6 +122,7 @@ document.getElementById('start').onclick=()=>{
   if(!renderer)init();
   lockPointer();
   running=true;over=false;clock.start();
+  flashWave();   // 新年彩蛋：开局亮出 2027 · WAVE 1
 };
 
 function lockPointer(){renderer.domElement.requestPointerLock();}
@@ -262,7 +274,12 @@ function killEnemy(obj){
   killsThisWave++;
   if(enemies.length===0){wave++;spawnWave();flashWave();}
 }
-function flashWave(){const w=document.getElementById('wave');w.style.transform='scale(1.5)';setTimeout(()=>w.style.transform='',220);}
+function flashWave(){
+  const w=document.getElementById('wave');w.style.transform='scale(1.5)';setTimeout(()=>w.style.transform='',220);
+  const b=document.getElementById('nyWave');
+  b.textContent='✦ 2027 · WAVE '+wave;
+  b.classList.remove('show');void b.offsetWidth;b.classList.add('show');
+}
 
 function reload(){
   if(reloading||mag===MAG)return;

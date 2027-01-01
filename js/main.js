@@ -18,6 +18,22 @@
     box.innerHTML=html;
   }
 
+  /* ---- 贺新年：ᛚ 符文烟花粒子 ---- */
+  function nyFireworks(){
+    const box=document.getElementById('nySpark');
+    if(!box) return;
+    const n=window.innerWidth<640?14:26;
+    let html='';
+    for(let i=0;i<n;i++){
+      const left=Math.random()*100;
+      const size=10+Math.random()*18;
+      const dur=7+Math.random()*9;
+      const delay=-(Math.random()*dur);
+      html+=`<span class="${Math.random()<.3?'blue':''}" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s">ᛚ</span>`;
+    }
+    box.innerHTML=html;
+  }
+
   /* ---- 滚动渐显 ---- */
   function reveal(){
     const els=document.querySelectorAll('.reveal');
@@ -54,7 +70,7 @@
   document.addEventListener('loki:auth', e=>authState(e.detail));
 
   document.addEventListener('DOMContentLoaded',()=>{
-    buildRain();reveal();navHighlight();authState();
+    buildRain();nyFireworks();reveal();navHighlight();authState();
     window.addEventListener('resize',()=>{clearTimeout(window.__rt);window.__rt=setTimeout(buildRain,300);});
   });
 })();

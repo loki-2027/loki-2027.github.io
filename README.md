@@ -7,10 +7,10 @@
 
 ## 目录结构
 ```
-├─ index.html            首页（四区 + 精选游戏 + 科技风动效）
-├─ css/style.css         Cyberpunk 主题：霓虹青紫 / 玻璃拟态 / 动态网格 / 扫描线
-├─ js/main.js            雨丝 · 滚动渐显 · 导航高亮 · 登录态
-├─ js/supabase.js        Supabase Auth 封装（填 key 即启用 GitHub 登录）
+├─ index.html            首页（2027 新年 HUD 面板 + 四区 + 精选游戏）
+├─ css/style.css         Avionics / Cockpit HUD 主题：深海军蓝 / 天空蓝 / 琥珀金
+├─ js/main.js            雨丝 · ᛚ 符文烟花 · 滚动渐显 · 导航高亮 · 登录态
+├─ js/supabase.js        Supabase Auth + LokiScores 最高分云同步
 ├─ self/                 自研区
 │  └─ games/
 │     ├─ loki-arena/     🌧️ 雨夜街区（Three.js 第一视角）
@@ -19,6 +19,7 @@
 ├─ astra/              Astra 精选：外链卡 + 版权说明（只链不搬）
 ├─ cat/  xiaoluo/      分区占位
 ├─ auth/                 登录页 + OAuth 回调页
+├─ supabase-profiles.sql profiles 表 + RLS + 新用户触发器
 ├─ LICENSE               MITNC-1.0（MIT + NO CLAUDE）
 └─ .nojekyll             确保 GitHub Pages 不吞下划线目录
 ```
@@ -36,14 +37,17 @@ python3 -m http.server 8000
 3. Settings → Pages → Deploy from a branch → `main` / `/root` → Save
 4. 1~3 分钟后访问 https://loki-2027.github.io
 
-## 启用 GitHub 登录（可选）
-1. 建 Supabase 项目 → 抄 `Project URL` + `anon public key`
-2. GitHub → Settings → Developer settings → OAuth Apps → 新建
-   - 回调：`https://xxxx.supabase.co/auth/v1/callback`
-3. Supabase → Auth → Providers → GitHub → 填 Client ID + Secret
-4. 填 `js/supabase.js` 顶部两行常量 → 推送
+## 登录配置（已启用）
+- Supabase → Auth → Providers → GitHub 开，Client ID / Secret 只进后台
+- Auth → URL Configuration：Site URL `https://loki-2027.github.io`，Redirect URLs 加 `/auth/callback.html`
+- SQL Editor 跑一次 `supabase-profiles.sql`
+- 前端只放 publishable / anon key，**secret key 与 OAuth secret 绝不进仓库**
 
-⚠️ 前端只放 `anon key`，**service_role key 绝不可进仓库**。
+## 最高分云同步
+三款游戏结算时 `LokiScores.save()` 写本地并尽力写 `profiles` 的 `jump_best` / `rune_best` / `arena_best`；登录后进游戏页自动把本地与云端取 max 合并。未登录 / 离线 / RLS 拦截一律静默降级为纯本地。
+
+## 2027 贺新年
+首页 `#newyear` 为跨年 HUD 面板（琥珀金横幅、ᛚ 符文烟花、归零倒计时、开发者留言）。三款游戏各藏一枚彩蛋：消消乐消除时飘金色 ᛚ + 连击带 2027、跳跃画布飘金色符文、枪战波次横幅 `2027 · WAVE N`。
 
 ## 登录按钮状态
 - 🟢 GitHub（主入口）

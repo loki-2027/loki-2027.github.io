@@ -71,6 +71,11 @@ function loop(){
   // 玩家
   ctx.fillStyle='#e8c46a';ctx.shadowColor='#e8c46a';ctx.shadowBlur=18;ctx.fillRect(player.x,player.y,player.w,player.h);ctx.shadowBlur=0;
   ctx.restore();
+  // 新年彩蛋：金色 ᛚ 符文缓缓飘落
+  const nt=performance.now()/1000;
+  ctx.save();ctx.globalAlpha=.32;ctx.fillStyle='#ffd76a';ctx.font='18px monospace';
+  for(let i=0;i<7;i++)ctx.fillText('ᛚ',(i*71+nt*8)%W,(i*83+nt*22)%H);
+  ctx.restore();
   // HUD
   document.getElementById('score').textContent=score;
   ctx.fillStyle='rgba(230,237,255,.85)';ctx.font='16px monospace';ctx.fillText('SCORE '+score,16,28);

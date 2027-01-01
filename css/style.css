@@ -177,3 +177,67 @@ footer a{color:var(--sky);text-decoration:none}
 .hud-panel{background:rgba(10,24,38,.9);border:1px solid var(--line);border-radius:var(--radius);padding:12px 18px;font-family:var(--mono)}
 .hud-panel .lbl{font-size:.7rem;color:var(--txt-dim);letter-spacing:1px}
 .hud-panel .val{font-size:1.5rem;color:var(--sky);text-shadow:0 0 10px rgba(56,189,248,.4)}
+
+/* ============================================================
+   贺新年 2027 · HUD 面板（琥珀金跨年横幅 + ᛚ 符文烟花）
+   ============================================================ */
+.ny-section{padding:44px 0 24px}
+.ny-panel{
+  position:relative;overflow:hidden;padding:34px 34px 30px;
+  background:linear-gradient(160deg,rgba(255,180,84,.07),var(--panel) 42%,var(--deep));
+  border:1px solid rgba(255,180,84,.42);border-radius:var(--radius);
+  box-shadow:inset 0 0 60px rgba(255,180,84,.05),0 18px 50px rgba(0,0,0,.35);
+}
+.ny-panel::before,.ny-panel::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--amber);opacity:.65}
+.ny-panel::before{top:10px;left:10px;border-right:none;border-bottom:none}
+.ny-panel::after{bottom:10px;right:10px;border-left:none;border-top:none}
+
+.ny-banner{position:relative;z-index:2;text-align:center}
+.ny-kicker{font-family:var(--mono);font-size:.7rem;letter-spacing:3px;color:var(--amber)}
+.ny-banner h2{font-size:clamp(2rem,6vw,3.4rem);font-weight:800;margin:10px 0 6px;letter-spacing:2px}
+.ny-banner h2 .ny-year{
+  font-family:var(--mono);color:var(--amber);text-shadow:0 0 28px rgba(255,180,84,.55);
+  background:linear-gradient(180deg,#ffe2a8,var(--amber));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.ny-banner h2 em{font-style:normal;color:var(--sky);font-size:.52em;letter-spacing:6px;vertical-align:middle}
+.ny-banner p{font-family:var(--mono);font-size:.74rem;letter-spacing:4px;color:var(--txt-dim);margin-top:4px}
+
+.ny-status{position:relative;z-index:2;margin:28px 0 24px;max-width:660px;margin-left:auto;margin-right:auto}
+.ny-status-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:.74rem;color:var(--txt-dim);letter-spacing:1px}
+.ny-status-head b{color:var(--amber)}
+.ny-arrived{color:var(--green);display:inline-flex;align-items:center;gap:7px}
+.ny-arrived i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green);animation:blink 1.8s infinite}
+.ny-track{height:6px;margin-top:10px;background:var(--abyss);border:1px solid rgba(255,180,84,.28);border-radius:var(--radius)}
+.ny-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--sky),var(--green),var(--amber));box-shadow:0 0 14px rgba(255,180,84,.6);animation:nyFill 1.4s cubic-bezier(.2,.8,.2,1)}
+@keyframes nyFill{from{width:0}to{width:100%}}
+.ny-ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.66rem;color:var(--txt-dim);margin-top:7px;letter-spacing:1px}
+
+.ny-note{position:relative;z-index:2;display:flex;gap:18px;align-items:flex-start;max-width:660px;margin:0 auto;padding:18px 20px;
+  background:rgba(6,15,26,.55);border:1px solid var(--line-soft);border-left:3px solid var(--amber);border-radius:var(--radius)}
+.ny-sign{font-size:2rem;color:var(--amber);text-shadow:0 0 18px rgba(255,180,84,.7);line-height:1}
+.ny-note b{color:var(--txt);font-size:.98rem}
+.ny-note p{color:var(--txt-dim);font-size:.84rem;line-height:1.8;margin:8px 0}
+.ny-note small{font-family:var(--mono);font-size:.68rem;color:var(--amber);letter-spacing:1px}
+
+/* ᛚ 符文烟花粒子 */
+.ny-spark{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.ny-spark span{
+  position:absolute;bottom:-24px;font-family:var(--mono);font-weight:700;
+  color:var(--amber);text-shadow:0 0 12px rgba(255,180,84,.9);
+  animation:nyRise linear infinite;opacity:0;
+}
+.ny-spark span.blue{color:var(--sky);text-shadow:0 0 12px rgba(56,189,248,.9)}
+@keyframes nyRise{
+  0%{transform:translateY(0) rotate(0deg) scale(.6);opacity:0}
+  12%{opacity:.9}
+  80%{opacity:.55}
+  100%{transform:translateY(-340px) rotate(140deg) scale(1.15);opacity:0}
+}
+@media(max-width:640px){
+  .ny-panel{padding:26px 20px}
+  .ny-note{gap:12px;padding:14px}
+  .ny-banner p{letter-spacing:2px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ny-spark{display:none}.ny-fill{animation:none}
+}

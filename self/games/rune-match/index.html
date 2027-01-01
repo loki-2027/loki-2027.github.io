@@ -31,6 +31,13 @@
         color:var(--amber);text-shadow:0 0 18px rgba(255,180,84,.8);pointer-events:none;opacity:0;z-index:5}
   .float-combo.show{animation:combo .8s ease}
   @keyframes combo{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90%) scale(1.3)}}
+  /* 新年彩蛋：消除时飘出的金色 ᛚ 符文 */
+  .ny-rune{position:absolute;z-index:6;pointer-events:none;font-family:var(--mono);font-size:1.7rem;font-weight:700;
+    color:#ffd76a;text-shadow:0 0 16px rgba(255,180,84,.95);animation:nyRune .85s ease-out forwards}
+  @keyframes nyRune{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(0)}
+    25%{opacity:1;transform:translate(-50%,-85%) scale(1.2) rotate(20deg)}
+    100%{opacity:0;transform:translate(-50%,-200%) scale(.8) rotate(90deg)}}
+  @media(prefers-reduced-motion:reduce){.ny-rune{display:none}}
   .btns{display:flex;gap:12px;justify-content:center;margin-top:18px;flex-wrap:wrap}
   .overlay{position:fixed;inset:0;background:rgba(6,15,26,.82);backdrop-filter:blur(6px);display:none;place-items:center;z-index:50}
   .overlay.show{display:grid}
@@ -157,6 +164,7 @@ async function resolve(first){
   let m=first;
   while(m.size){
     m.forEach(k=>{const[r,c]=k.split(',').map(Number);cellEls[r][c].classList.add('pop');});
+    nyBurst(m);
     await sleep(300);
     let gained=0;
     m.forEach(k=>{const[r,c]=k.split(',').map(Number);grid[r][c]=null;gained++;});
@@ -178,8 +186,20 @@ function drop(){
   for(let r=0;r<N;r++)for(let c=0;c<N;c++)cellEls[r][c].classList.add('drop');
   setTimeout(()=>cellEls.flat().forEach(e=>e.classList.remove('drop')),320);
 }
+function nyBurst(cells){
+  [...cells].slice(0,12).forEach(k=>{
+    const [r,c]=k.split(',').map(Number);
+    const el=cellEls[r][c]; if(!el) return;
+    const s=document.createElement('span');
+    s.className='ny-rune';s.textContent='ᛚ';
+    s.style.left=(el.offsetLeft+el.offsetWidth/2)+'px';
+    s.style.top=(el.offsetTop+el.offsetHeight/2)+'px';
+    boardEl.appendChild(s);
+    setTimeout(()=>s.remove(),900);
+  });
+}
 function showCombo(n){
-  floatCombo.textContent='连击 ×'+n;
+  floatCombo.textContent='✦ 2027 · 连击 ×'+n;
   floatCombo.classList.remove('show');void floatCombo.offsetWidth;floatCombo.classList.add('show');
 }
 function hasMove(){
