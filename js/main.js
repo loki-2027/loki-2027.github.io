@@ -40,15 +40,18 @@
     });
   }
 
-  /* ---- 登录态（等 supabase.js 就绪） ---- */
-  function authState(){
+  /* ---- 登录态：由 supabase.js 的 loki:auth 事件驱动 ---- */
+  function authState(u){
     const btn=document.querySelector('.btn-login');
     if(!btn) return;
-    if(window.LokiAuth && window.LokiAuth.user){
-      btn.textContent='👤 '+ (window.LokiAuth.user.name||'我的');
-      btn.onclick=()=>{window.LokiAuth.signOut&&window.LokiAuth.signOut();};
-    }
+    const user = u===undefined ? (window.LokiAuth && window.LokiAuth.user) : u;
+    btn.textContent = user ? ('👤 '+(user.name||'我的')) : '登录';
+    btn.onclick = user
+      ? ()=>{window.LokiAuth && window.LokiAuth.signOut && window.LokiAuth.signOut();}
+      : ()=>{location.href='/auth/login.html';};
   }
+
+  document.addEventListener('loki:auth', e=>authState(e.detail));
 
   document.addEventListener('DOMContentLoaded',()=>{
     buildRain();reveal();navHighlight();authState();

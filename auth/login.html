@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>登录 · Loki 罗奇游戏站</title>
 <link rel="stylesheet" href="../css/style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<link rel="icon" type="image/svg+xml" href="../assets/loki-favicon.svg">
 <style>
   /* ---------- 官方规范登录按钮 · 暗色 HUD 适配 ---------- */
   .provider{
@@ -100,7 +100,7 @@
 
     <div class="auth-note">
       // 登录按钮均使用各平台官方素材 · 暗色 HUD 适配<br>
-      未配置 Supabase 时，GitHub 按钮为演示态，不会跳转。<br>
+      由 Supabase Auth 提供 · 仅 GitHub 已开通<br>
       <a href="../index.html" style="color:var(--sky)">← 返回首页</a>
     </div>
   </div>
@@ -108,16 +108,21 @@
 
 <script src="../js/supabase.js"></script>
 <script>
-function ghLogin(){
-  if(window.LokiAuth && window.LokiAuth.enabled && window.LokiAuth.ready){
-    window.LokiAuth.signInWithGitHub();
-  }else{
-    const t=document.createElement('div');
-    t.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);color:var(--txt);padding:12px 22px;border-radius:var(--radius);z-index:999;font-size:.9rem;font-family:var(--mono);box-shadow:0 0 24px rgba(56,189,248,.3)';
-    t.textContent='GitHub 登录待接入：先在 js/supabase.js 填好 Supabase URL 与 anon key';
-    document.body.appendChild(t);setTimeout(()=>t.remove(),4000);
-  }
+function notice(text){
+  if(window.LokiAuth && window.LokiAuth.toast){ window.LokiAuth.toast(text); return; }
+  const t=document.createElement('div');
+  t.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--sky);color:var(--txt);padding:12px 22px;border-radius:var(--radius);z-index:999;font-size:.9rem;font-family:var(--mono);box-shadow:0 0 24px rgba(56,189,248,.3)';
+  t.textContent=text;document.body.appendChild(t);setTimeout(()=>t.remove(),4000);
 }
+function ghLogin(){
+  if(window.LokiAuth && window.LokiAuth.ready){ window.LokiAuth.signInWithGitHub(); }
+  else{ notice('登录服务连接中，请稍后重试（建议使用 Edge / Chrome）'); }
+}
+document.addEventListener('loki:auth-error',()=>{
+  notice('登录服务连接失败，请检查网络后重试');
+  const tag=document.querySelector('#btn-github .p-tag');
+  if(tag){ tag.textContent='暂不可用'; tag.style.color='var(--txt-dim)'; }
+});
 </script>
 </body>
 </html>
