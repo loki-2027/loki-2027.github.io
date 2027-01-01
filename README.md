@@ -8,6 +8,7 @@
 ## 目录结构
 ```
 ├─ index.html            首页（2027 新年 HUD 面板 + 四区 + 精选游戏）
+├─ behind-the-scenes.html  幕后飞行日志《夜航终端》：歌词节选 + 黑话注解
 ├─ css/style.css         Avionics / Cockpit HUD 主题：深海军蓝 / 天空蓝 / 琥珀金
 ├─ js/main.js            雨丝 · ᛚ 符文烟花 · 滚动渐显 · 导航高亮 · 登录态
 ├─ js/supabase.js        Supabase Auth + LokiScores 最高分云同步 + VIP 资格判定

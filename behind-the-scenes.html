@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夜航终端 · 幕后 | Loki 罗奇游戏站</title>
+<meta name="description" content="《夜航终端》幕后飞行日志：凌晨的终端、转圈的仪表盘、32 个 token，和那群不肯等加载的人。">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/loki-favicon.svg">
+<link rel="apple-touch-icon" href="assets/loki-favicon.svg">
+</head>
+<body>
+<div class="bg-layer"></div>
+<div class="bg-grid"></div>
+<div class="bg-ruler"></div>
+
+<nav>
+  <a class="brand" href="index.html"><img src="assets/loki-nav.svg" alt="Loki 罗奇游戏站" height="40"></a>
+  <div class="nav-links">
+    <a href="index.html#zones">分区</a>
+    <a href="index.html#newyear">贺新年</a>
+    <a href="self/index.html">自研区</a>
+    <a href="astra/index.html">Astra</a>
+    <a href="behind-the-scenes.html" class="active">幕后</a>
+  </div>
+  <button class="btn-login" onclick="location.href='/auth/login.html'">登录</button>
+</nav>
+
+<header class="wrap bts-hero reveal">
+  <div class="kicker">// BEHIND THE SCENES · FLIGHT LOG 001</div>
+  <h1>夜航<em>终端</em></h1>
+  <p class="bts-sub">一首歌，和它背后那个凌晨没关掉的终端。</p>
+  <a href="index.html#newyear" class="btn btn-ghost">← 回到站点</a>
+</header>
+
+<section class="wrap bts-meta reveal">
+  <div><b>REC</b><span>2026.12.05</span></div>
+  <div><b>TRACK</b><span>夜航终端</span></div>
+  <div><b>RUNTIME</b><span>04:00</span></div>
+  <div><b>STATUS</b><span class="ok"><i></i> ARRIVED</span></div>
+</section>
+
+<!-- ============ 飞行日志 ============ -->
+<section class="wrap">
+  <div class="sec-head reveal">
+    <div class="kicker">// FLIGHT LOG</div>
+    <h2>那一夜的<em>时间线</em></h2>
+  </div>
+  <p class="bts-tip reveal">以下为录音整理节选，部分字句待校订；以原稿为准。</p>
+
+  <div class="bts-log">
+    <article class="bts-entry reveal">
+      <div class="bts-ts">00:13 <span>→</span> 01:07</div>
+      <div class="bts-body">
+        <blockquote>山一程水一程可你到天明。<br>半窗残月照孤灯，照我键盘冷。</blockquote>
+        <p>古风起兴，下一秒直接摔进 <code>merge conflict in index</code>。整首歌的落差在这一下就立住了。</p>
+      </div>
+    </article>
+
+    <article class="bts-entry reveal">
+      <div class="bts-ts">01:20 <span>→</span> 02:24</div>
+      <div class="bts-body">
+        <blockquote>凌晨 3 点半终端还在闪。<br>curl 发出去，页面还在转。</blockquote>
+        <p>控制台在加载，命令行不加载——于是从「加加加加你个头啊」直接切到 <code>add site</code>、<code>post zones</code>，权限不够就回去勾 <code>zone edit</code>。域名到手 0 元，两条 NS 抄下来，一字不能差。</p>
+      </div>
+    </article>
+
+    <article class="bts-entry reveal">
+      <div class="bts-ts">02:24 <span>→</span> 02:30</div>
+      <div class="bts-body">
+        <blockquote>这是一条一条零零打穿的，<br>别再等那转圈页了吧，刷新键松手，自己写请求。</blockquote>
+        <p>整首的题眼。不是等门开，是自己把请求写出去。</p>
+      </div>
+    </article>
+
+    <article class="bts-entry reveal">
+      <div class="bts-ts">02:30 <span>→</span> 03:31</div>
+      <div class="bts-body">
+        <blockquote>满屏的红字你别怕，那是路标。<br>回滚三次又怎样？我们再来一次。</blockquote>
+        <p><code>finish reason: stop</code>，content 里一句「你好」，32 个 token，换一整夜。限流、日志如血、重试状态——都没被写成苦情，被写成了船票。</p>
+      </div>
+    </article>
+
+    <article class="bts-entry reveal">
+      <div class="bts-ts">03:31 <span>→</span> 04:00</div>
+      <div class="bts-body">
+        <blockquote>不要说我们一无所有，<br>我们有域名，有证书，有跑起来的 worker，<br>有那凌晨 4 点第一次返回耳鸣的终端。</blockquote>
+        <p>收尾不喊口号，只报清单。Inventory 式的骄傲，比抒情准。</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ 信号注解 ============ -->
+<section class="wrap">
+  <div class="sec-head reveal">
+    <div class="kicker">// SIGNAL NOTES</div>
+    <h2>黑话<em>注解</em></h2>
+  </div>
+  <div class="bts-notes">
+    <div class="bts-note reveal"><b>merge conflict</b><p>合并撞车。歌词里把它当古风与代码的接缝。</p></div>
+    <div class="bts-note reveal"><b>add site / post zones</b><p>仪表盘转圈时，直接用接口把站点建出来。</p></div>
+    <div class="bts-note reveal"><b>zone edit</b><p>token 权限不够就补这一项，账户自己做主。</p></div>
+    <div class="bts-note reveal"><b>两条 NS</b><p>域名委派的地址，一个字符都不能差；IP 是 IP，主机名是主机名。</p></div>
+    <div class="bts-note reveal"><b>finish reason: stop</b><p>模型正常收尾的标志。一整夜等来的，是 32 个 token。</p></div>
+    <div class="bts-note reveal"><b>wrangler</b><p>控制台卡住时的另一条跑道：命令行照常起飞，日志跟手、密钥照改。</p></div>
+  </div>
+</section>
+
+<!-- ============ 落款 ============ -->
+<section class="wrap">
+  <div class="bts-quote reveal">
+    <div class="kicker">// THE LINE</div>
+    <p>这世界里本没有现成的借口，有的只是一群不肯等加载的人，用最笨的办法把云凿穿</p>
+    <span>——《夜航终端》· 原句</span>
+  </div>
+</section>
+
+<footer>
+  <a class="brand" href="index.html"><img src="assets/loki-nav.svg" alt="Loki" height="36"></a>
+  <div>© 2027 罗奇游戏站 · 自研于暗夜霓虹之下</div>
+  <div style="margin-top:8px"><a href="index.html">首页</a> · <a href="behind-the-scenes.html">幕后</a> · <a href="LICENSE">MITNC-1.0</a></div>
+</footer>
+
+<script src="js/supabase.js"></script>
+<script src="js/vip.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
